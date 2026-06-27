@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>공포 × 어둠 — 컨셉 탐험</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --zombie: #8b0000;
+  --zombie-glow: #cc2200;
+  --ghost: #a8d0e6;
+  --ghost-glow: #d4eaf7;
+  --cosmic: #7c3aed;
+  --cosmic-glow: #a855f7;
+}
+body {
+  background: #050508;
+  color: #e8e8e8;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+}
+
+/* ═══════════════════════════════════════
+   HERO
+═══════════════════════════════════════ */
+.hero {
+  text-align: center;
+  padding: 72px 24px 56px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, #7c3aed15 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero .eyebrow {
+  font-size: 0.7em;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #555;
+  margin-bottom: 18px;
+}
+.hero h1 {
+  font-size: clamp(2em, 6vw, 3.2em);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-bottom: 16px;
+}
+.hero h1 em { font-style: normal; color: #7c3aed; }
+.hero p { color: #666; font-size: 0.95em; line-height: 1.7; max-width: 520px; margin: 0 auto; }
+
+/* ═══════════════════════════════════════
+   SECTION HEADERS
+═══════════════════════════════════════ */
+.section {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 60px 28px;
+}
+.section-head {
+  margin-bottom: 36px;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.section-num {
+  font-size: 0.68em;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #333;
+}
+.section-title { font-size: 1.5em; font-weight: 700; }
+.section-sub { color: #555; font-size: 0.85em; margin-top: 4px; }
+
+/* ═══════════════════════════════════════
+   THEMES — 3 big identity cards
+═══════════════════════════════════════ */
+.themes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 3px;
+}
+
+.theme-card {
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+  cursor: default;
+}
+
+/* Theme preview screens (taller, atmospheric) */
+.theme-screen {
+  height: 240px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ── ZOMBIE THEME ── */
+.ts-zombie {
+  background: #0a0000;
+}
+.ts-zombie .fog {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 30% 60%, #8b000022 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 40%, #4a7c0022 0%, transparent 50%);
+  animation: fogDrift 8s ease-in-out infinite alternate;
+}
+@keyframes fogDrift {
+  from { opacity: 0.6; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.05); }
+}
+.ts-zombie .grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(#8b000012 1px, transparent 1px),
+    linear-gradient(90deg, #8b000012 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.z-figure {
+  position: absolute;
+  font-size: 1.6em;
+  animation: zombieShuffle 4s ease-in-out infinite;
+  opacity: 0.7;
+  filter: sepia(1) saturate(2) hue-rotate(-20deg) brightness(0.4);
+}
+@keyframes zombieShuffle {
+  0%, 100% { transform: translateX(0) rotate(-3deg); }
+  25% { transform: translateX(8px) rotate(2deg); }
+  75% { transform: translateX(-8px) rotate(-2deg); }
+}
+.z1 { left: 10%; top: 30%; animation-delay: 0s; }
+.z2 { left: 55%; top: 45%; animation-delay: 1.2s; animation-duration: 5s; }
+.z3 { left: 75%; top: 20%; animation-delay: 0.6s; animation-duration: 3.5s; }
+.z4 { left: 30%; top: 60%; animation-delay: 2s; font-size: 1.2em; }
+
+.z-blood {
+  position: absolute; left: 20%; top: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, transparent, #cc0000, transparent);
+  box-shadow: 0 0 20px #cc0000;
+  animation: bloodPulse 2s ease-in-out infinite;
+}
+@keyframes bloodPulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+.z-text {
+  position: absolute; bottom: 16px; left: 20px;
+  font-size: 0.65em; letter-spacing: 0.2em;
+  color: #8b000099;
+  text-transform: uppercase;
+}
+
+/* ── GHOST THEME ── */
+.ts-ghost {
+  background: #010a10;
+}
+.ts-ghost .corridor {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, #010a10 0%, #020f18 40%, #010a10 100%);
+}
+.g-wall-left {
+  position: absolute; left: 20%; top: 0; bottom: 0; width: 2px;
+  background: linear-gradient(180deg, transparent, #1a3a4a, #1a3a4a, transparent);
+}
+.g-wall-right {
+  position: absolute; right: 20%; top: 0; bottom: 0; width: 2px;
+  background: linear-gradient(180deg, transparent, #1a3a4a, #1a3a4a, transparent);
+}
+.g-floor {
+  position: absolute; bottom: 40%; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, #1a3a4a55, transparent);
+}
+.g-ceiling {
+  position: absolute; top: 30%; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, #1a3a4a55, transparent);
+}
+
+.g-sadako {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  opacity: 0;
+  animation: sadakoAppear 6s ease-in-out infinite;
+}
+@keyframes sadakoAppear {
+  0%, 60%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+  30%, 35% { opacity: 0.9; transform: translate(-50%, -50%) scale(1); }
+  38% { opacity: 0; transform: translate(-50%, -50%) scale(1.3); }
+}
+.g-sadako .figure { font-size: 2.5em; filter: grayscale(1) brightness(0.4); }
+.g-sadako .hair {
+  position: absolute; top: 0; left: 50%;
+  width: 2px; height: 80px;
+  background: linear-gradient(180deg, #1a1a1a, transparent);
+  transform-origin: top center;
+  animation: hairSwing 3s ease-in-out infinite;
+}
+@keyframes hairSwing {
+  0%, 100% { transform: rotate(-20deg); }
+  50% { transform: rotate(20deg); }
+}
+
+.g-water {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 30px;
+  background: linear-gradient(180deg, transparent, #0a1e2844);
+  animation: waterRipple 4s ease-in-out infinite;
+}
+@keyframes waterRipple {
+  0%, 100% { opacity: 0.4; transform: scaleX(1); }
+  50% { opacity: 0.8; transform: scaleX(1.02); }
+}
+
+.g-static {
+  position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+  pointer-events: none;
+  animation: staticFlicker 0.1s linear infinite;
+  opacity: 0.15;
+}
+@keyframes staticFlicker {
+  0% { opacity: 0.1; } 50% { opacity: 0.2; } 100% { opacity: 0.1; }
+}
+
+.g-cold-light {
+  position: absolute; top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 120px; height: 100%;
+  background: linear-gradient(180deg, #a8d0e615 0%, transparent 100%);
+  animation: coldLightPulse 5s ease-in-out infinite;
+}
+@keyframes coldLightPulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+/* ── COSMIC THEME ── */
+.ts-cosmic {
+  background: #000;
+}
+.ts-cosmic .void {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, #1e0030 0%, #000 70%);
+}
+.c-star {
+  position: absolute;
+  width: 2px; height: 2px;
+  background: white;
+  border-radius: 50%;
+  animation: starTwinkle 3s ease-in-out infinite;
+}
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.2; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.5); }
+}
+.cs1 { left: 15%; top: 20%; animation-delay: 0s; }
+.cs2 { left: 35%; top: 10%; animation-delay: 0.5s; }
+.cs3 { left: 65%; top: 25%; animation-delay: 1s; }
+.cs4 { left: 80%; top: 15%; animation-delay: 1.5s; }
+.cs5 { left: 50%; top: 35%; animation-delay: 2s; width: 3px; height: 3px; background: #a855f7; }
+.cs6 { left: 25%; top: 50%; animation-delay: 0.3s; }
+.cs7 { left: 75%; top: 55%; animation-delay: 0.8s; }
+.cs8 { left: 10%; top: 70%; animation-delay: 1.3s; }
+.cs9 { left: 90%; top: 65%; animation-delay: 1.8s; }
+
+.c-entity {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  animation: entityPulse 8s ease-in-out infinite;
+}
+@keyframes entityPulse {
+  0%, 70%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.5) rotate(0deg); }
+  35%, 40% { opacity: 0.7; transform: translate(-50%, -50%) scale(1.2) rotate(180deg); }
+}
+.c-entity-core {
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #a855f799 0%, transparent 70%);
+  border: 1px solid #a855f733;
+  position: relative;
+}
+.c-tentacle {
+  position: absolute;
+  width: 2px; height: 40px;
+  background: linear-gradient(180deg, #a855f766, transparent);
+  transform-origin: top center;
+  left: 50%; top: 50%;
+}
+.c-tentacle:nth-child(1) { transform: rotate(0deg); }
+.c-tentacle:nth-child(2) { transform: rotate(45deg); }
+.c-tentacle:nth-child(3) { transform: rotate(90deg); }
+.c-tentacle:nth-child(4) { transform: rotate(135deg); }
+.c-tentacle:nth-child(5) { transform: rotate(180deg); }
+.c-tentacle:nth-child(6) { transform: rotate(225deg); }
+.c-tentacle:nth-child(7) { transform: rotate(270deg); }
+.c-tentacle:nth-child(8) { transform: rotate(315deg); }
+
+.c-rift {
+  position: absolute; left: 30%; top: 40%; right: 30%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #a855f7, transparent);
+  box-shadow: 0 0 10px #a855f7;
+  animation: riftPulse 3s ease-in-out infinite;
+}
+@keyframes riftPulse {
+  0%, 100% { opacity: 0.2; height: 1px; }
+  50% { opacity: 1; height: 2px; box-shadow: 0 0 20px #a855f7, 0 0 40px #7c3aed; }
+}
+
+/* Theme label */
+.theme-label {
+  padding: 24px;
+  background: #0d0d1a;
+}
+.tl-name { font-size: 1.6em; font-weight: 800; margin-bottom: 4px; }
+.tl-sub { font-size: 0.8em; color: #555; margin-bottom: 12px; letter-spacing: 0.05em; }
+.tl-desc { font-size: 0.85em; color: #888; line-height: 1.6; }
+.tl-palette { display: flex; gap: 6px; margin-top: 14px; }
+.palette-swatch {
+  width: 24px; height: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+/* ═══════════════════════════════════════
+   MECHANICS
+═══════════════════════════════════════ */
+.mechanics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 3px;
+}
+
+.mech-card {
+  background: #0d0d1a;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #1a1a2e;
+}
+.mech-screen {
+  height: 160px;
+  position: relative;
+  overflow: hidden;
+}
+.mech-info { padding: 20px; }
+.mech-icon { font-size: 1.6em; margin-bottom: 10px; }
+.mech-name { font-size: 1.1em; font-weight: 700; margin-bottom: 6px; }
+.mech-desc { font-size: 0.82em; color: #666; line-height: 1.6; }
+.mech-rule {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: #ffffff08;
+  border-radius: 8px;
+  font-size: 0.78em;
+  color: #888;
+  border-left: 2px solid #333;
+}
+
+/* Flashlight mechanic mock */
+.ms-flashlight {
+  background: #000;
+}
+.fl-darkness { position: absolute; inset: 0; background: #000; }
+.fl-beam {
+  position: absolute;
+  left: 50%; bottom: 30px;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 40px solid transparent;
+  border-right: 40px solid transparent;
+  border-bottom: 130px solid #ffee8820;
+  filter: blur(4px);
+  animation: beamSway 4s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+@keyframes beamSway {
+  0%, 100% { transform: translateX(-50%) rotate(-15deg); }
+  50% { transform: translateX(-50%) rotate(15deg); }
+}
+.fl-reveal {
+  position: absolute;
+  left: 50%; top: 40%;
+  transform: translateX(-50%);
+  font-size: 1.2em;
+  opacity: 0;
+  animation: flickerReveal 4s ease-in-out infinite;
+}
+@keyframes flickerReveal {
+  0%, 30%, 60%, 100% { opacity: 0; }
+  40%, 55% { opacity: 0.8; }
+}
+.fl-player {
+  position: absolute;
+  left: 50%; bottom: 20px;
+  transform: translateX(-50%);
+  width: 14px; height: 14px;
+  background: #ffee88;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #ffee88;
+}
+.fl-bat-bar {
+  position: absolute; top: 10px; right: 10px;
+  font-size: 0.6em; color: #ffee8888;
+  letter-spacing: 0.1em;
+}
+
+/* Sonar mechanic mock */
+.ms-sonar {
+  background: #000;
+}
+.sonar-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  animation: sonarOut 3s ease-out infinite;
+}
+.sr1 { border-color: #00ff9f; animation-delay: 0s; }
+.sr2 { border-color: #00ff9f88; animation-delay: 0.4s; }
+.sr3 { border-color: #00ff9f44; animation-delay: 0.8s; }
+@keyframes sonarOut {
+  0% { width: 0; height: 0; opacity: 1; margin-left: 0; margin-top: 0; }
+  100% { width: 320px; height: 320px; margin-left: -160px; margin-top: -160px; opacity: 0; }
+}
+.sonar-dot {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  animation: dotBlink 3s ease-out infinite;
+}
+@keyframes dotBlink {
+  0%, 20%, 100% { opacity: 0; }
+  5%, 15% { opacity: 1; }
+}
+.sd1 { width: 8px; height: 8px; background: #ff0033; left: 25%; top: 30%; animation-delay: 0.3s; }
+.sd2 { width: 8px; height: 8px; background: #ff6600; left: 70%; top: 60%; animation-delay: 0.5s; }
+.sd3 { width: 6px; height: 6px; background: #ffcc00; left: 40%; top: 70%; animation-delay: 0.7s; }
+.sonar-center {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px; height: 10px;
+  background: #00ff9f;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #00ff9f;
+}
+
+/* Lighter mechanic mock */
+.ms-lighter {
+  background: #050301;
+}
+.lighter-flame {
+  position: absolute;
+  left: 50%; bottom: 25px;
+  transform: translateX(-50%);
+  animation: flameWaver 0.3s ease-in-out infinite alternate;
+}
+@keyframes flameWaver {
+  from { transform: translateX(-50%) scaleX(1) scaleY(1); }
+  to { transform: translateX(-52%) scaleX(0.9) scaleY(1.1); }
+}
+.flame-inner { font-size: 1.5em; }
+.lighter-glow {
+  position: absolute;
+  left: 50%; bottom: 50px;
+  transform: translateX(-50%);
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ff8c0033 0%, transparent 70%);
+  animation: glowPulse 0.3s ease-in-out infinite alternate;
+}
+@keyframes glowPulse {
+  from { transform: translateX(-50%) scale(1); opacity: 0.8; }
+  to { transform: translateX(-50%) scale(1.1); opacity: 1; }
+}
+.lighter-reveal {
+  position: absolute;
+  left: 30%; top: 30%;
+  opacity: 0;
+  animation: lighterReveal 0.3s ease-in-out infinite alternate;
+  font-size: 1em;
+  filter: sepia(1) saturate(3) hue-rotate(-30deg) brightness(0.4);
+}
+@keyframes lighterReveal {
+  from { opacity: 0.2; }
+  to { opacity: 0.5; }
+}
+.lighter-hint {
+  position: absolute;
+  bottom: 10px; left: 0; right: 0;
+  text-align: center;
+  font-size: 0.6em; color: #ff8c0044;
+  letter-spacing: 0.1em;
+}
+
+/* Night Vision mock */
+.ms-nightvision {
+  background: #000;
+}
+.nv-overlay {
+  position: absolute; inset: 0;
+  background: #001a00;
+  mix-blend-mode: normal;
+}
+.nv-scanline {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0px, transparent 2px,
+    #00ff0008 2px, #00ff0008 4px
+  );
+  animation: scanlineMove 8s linear infinite;
+}
+@keyframes scanlineMove {
+  from { background-position-y: 0; }
+  to { background-position-y: 100px; }
+}
+.nv-scene {
+  position: absolute; inset: 0;
+  filter: grayscale(1) brightness(0.3) sepia(1) hue-rotate(80deg) saturate(3);
+  font-size: 2em;
+  display: flex; align-items: center; justify-content: center;
+  gap: 30px;
+  padding: 20px;
+}
+.nv-blink {
+  position: absolute; top: 8px; right: 10px;
+  font-size: 0.6em; color: #00ff00aa;
+  animation: nvBlink 1s step-start infinite;
+}
+@keyframes nvBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.nv-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, transparent 40%, #000e0055 100%);
+}
+
+/* Heartbeat mock */
+.ms-heartbeat {
+  background: #000;
+}
+.hb-graph {
+  position: absolute; left: 0; right: 0; top: 50%;
+  transform: translateY(-50%);
+  height: 60px;
+}
+.hb-line {
+  position: absolute;
+  bottom: 30px; left: 0; right: 0;
+  height: 1px;
+  background: #ff0044;
+  box-shadow: 0 0 8px #ff0044;
+}
+.hb-spike {
+  position: absolute;
+  width: 3px;
+  background: #ff0044;
+  box-shadow: 0 0 8px #ff0044;
+  bottom: 30px;
+  animation: spikeUp 1.2s ease-out infinite;
+  transform-origin: bottom;
+}
+@keyframes spikeUp {
+  0%, 20%, 100% { height: 1px; opacity: 0; }
+  5% { height: 40px; opacity: 1; }
+  10% { height: 8px; }
+  15% { height: 24px; opacity: 1; }
+}
+.hs1 { left: 60px; animation-delay: 0s; }
+.hs2 { left: 180px; animation-delay: 1.2s; }
+.hs3 { left: 300px; animation-delay: 0.6s; }
+
+.hb-danger {
+  position: absolute; top: 10px; left: 10px;
+  font-size: 0.6em; color: #ff004488; letter-spacing: 0.1em;
+}
+.hb-danger span {
+  color: #ff0044;
+  font-weight: 700;
+  animation: bpm 1.2s ease-in-out infinite;
+}
+@keyframes bpm {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* ═══════════════════════════════════════
+   COMBOS — 6 main concept combinations
+═══════════════════════════════════════ */
+.combos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 3px;
+}
+
+.combo-card {
+  background: #0d0d1a;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid #1a1a2e;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+.combo-card:hover { transform: translateY(-4px); box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+
+.combo-screen {
+  height: 280px;
+  position: relative;
+  overflow: hidden;
+}
+
+.combo-info { padding: 28px; }
+.combo-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.7em;
+  letter-spacing: 0.1em;
+  margin-bottom: 14px;
+  border: 1px solid;
+}
+.combo-title { font-size: 1.7em; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.02em; }
+.combo-title-en { font-size: 0.8em; color: #444; margin-bottom: 16px; }
+.combo-hook { font-size: 0.95em; font-weight: 600; margin-bottom: 12px; line-height: 1.4; }
+.combo-desc { font-size: 0.84em; color: #777; line-height: 1.7; margin-bottom: 20px; }
+.combo-special {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.82em;
+  line-height: 1.5;
+  margin-bottom: 18px;
+}
+.combo-special .label { font-weight: 700; margin-bottom: 4px; }
+.feature-list { display: flex; flex-direction: column; gap: 4px; }
+.feature-list span {
+  font-size: 0.78em;
+  color: #888;
+  padding-left: 16px;
+  position: relative;
+}
+.feature-list span::before {
+  content: '→';
+  position: absolute; left: 0;
+  color: #555;
+}
+
+/* ─── COMBO 1: 좀비 × 소나 ─── */
+.cs-zombie-sonar { background: #050000; }
+
+.zs-scan-ring {
+  position: absolute; border-radius: 50%;
+  border: 1px solid #8b000077;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  animation: zsScan 3s ease-out infinite;
+}
+.zs-scan-ring:nth-child(2) { animation-delay: 0.4s; border-color: #8b000044; }
+.zs-scan-ring:nth-child(3) { animation-delay: 0.8s; border-color: #8b000022; }
+@keyframes zsScan {
+  0% { width: 0; height: 0; margin-left: 0; margin-top: 0; opacity: 1; }
+  100% { width: 600px; height: 600px; margin-left: -300px; margin-top: -300px; opacity: 0; }
+}
+
+.zs-zombie {
+  position: absolute;
+  font-size: 1.4em;
+  opacity: 0;
+  filter: sepia(1) saturate(3) hue-rotate(-30deg) brightness(0.5);
+  animation: zsReveal 3s ease-out infinite;
+}
+@keyframes zsReveal {
+  0%, 100% { opacity: 0; }
+  10%, 25% { opacity: 1; }
+  40% { opacity: 0; }
+}
+.zz1 { left: 20%; top: 30%; animation-delay: 0.1s; }
+.zz2 { left: 65%; top: 40%; animation-delay: 0.3s; }
+.zz3 { right: 15%; top: 60%; animation-delay: 0.5s; }
+
+.zs-warning {
+  position: absolute; top: 12px; left: 12px;
+  font-size: 0.65em; color: #8b000088;
+  letter-spacing: 0.1em;
+  animation: warnFlicker 3s ease-out infinite;
+}
+@keyframes warnFlicker {
+  0%, 100% { opacity: 0.3; }
+  10%, 25% { opacity: 1; color: #ff0000; }
+  40% { opacity: 0.3; }
+}
+
+.zs-player {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px; height: 10px;
+  background: #8b0000;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #8b0000;
+  z-index: 10;
+}
+
+.zs-caption {
+  position: absolute; bottom: 12px; left: 0; right: 0;
+  text-align: center;
+  font-size: 0.62em; color: #8b000077;
+  letter-spacing: 0.15em;
+}
+
+/* ─── COMBO 2: 사다코 × 손전등 ─── */
+.cs-ghost-flash { background: #000509; }
+
+.gf-corridor {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, #000509 0%, #00080f 100%);
+}
+.gf-wall-l { position: absolute; left: 15%; top: 0; bottom: 0; width: 1px; background: linear-gradient(180deg, transparent, #1a3a4a77, transparent); }
+.gf-wall-r { position: absolute; right: 15%; top: 0; bottom: 0; width: 1px; background: linear-gradient(180deg, transparent, #1a3a4a77, transparent); }
+
+.gf-beam {
+  position: absolute;
+  left: 50%; bottom: 40px;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 50px solid transparent;
+  border-right: 50px solid transparent;
+  border-bottom: 200px solid #a8d0e612;
+  filter: blur(3px);
+}
+
+.gf-ghost {
+  position: absolute;
+  left: 50%; top: 35%;
+  transform: translateX(-50%);
+  text-align: center;
+  opacity: 0;
+  animation: ghostFloat 8s ease-in-out infinite;
+}
+@keyframes ghostFloat {
+  0%, 100% { opacity: 0; top: 20%; transform: translateX(-50%) scale(0.7); }
+  20%, 50% { opacity: 0.85; top: 35%; transform: translateX(-50%) scale(1); }
+  70% { opacity: 0; top: 50%; transform: translateX(-50%) scale(1.3); }
+}
+.gf-ghost-face { font-size: 2.2em; filter: grayscale(1) brightness(0.3); }
+.gf-ghost-hair {
+  position: absolute; top: 10px;
+  display: flex; gap: 4px; left: 50%;
+  transform: translateX(-50%);
+}
+.hair-strand {
+  width: 2px;
+  background: linear-gradient(180deg, #1a1a1a, transparent);
+  animation: strandWave 2s ease-in-out infinite;
+}
+.hs-a { height: 60px; animation-delay: 0s; }
+.hs-b { height: 40px; animation-delay: 0.2s; }
+.hs-c { height: 70px; animation-delay: 0.4s; }
+.hs-d { height: 45px; animation-delay: 0.6s; }
+.hs-e { height: 55px; animation-delay: 0.8s; }
+@keyframes strandWave {
+  0%, 100% { transform: skewX(-5deg); }
+  50% { transform: skewX(5deg); }
+}
+
+.gf-curse-meter {
+  position: absolute; top: 12px; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.curse-dots { display: flex; gap: 4px; }
+.curse-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  border: 1px solid #a8d0e644;
+  background: transparent;
+}
+.curse-dot.filled { background: #a8d0e6; box-shadow: 0 0 6px #a8d0e6; }
+.curse-label { font-size: 0.6em; color: #a8d0e655; letter-spacing: 0.15em; }
+
+.gf-floor-water {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 20px;
+  background: linear-gradient(transparent, #001825aa);
+}
+.gf-player {
+  position: absolute; left: 50%; bottom: 30px;
+  transform: translateX(-50%);
+  width: 10px; height: 10px;
+  background: #a8d0e6;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #a8d0e6;
+}
+
+/* ─── COMBO 3: 코스믹 × 정신력 ─── */
+.cs-cosmic-sanity { background: #000; }
+
+.co-void { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, #0f002a 0%, #000 80%); }
+.co-stars {
+  position: absolute; inset: 0;
+}
+.co-star {
+  position: absolute;
+  border-radius: 50%;
+  background: white;
+  animation: coStarTwinkle 4s ease-in-out infinite;
+}
+@keyframes coStarTwinkle {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.8; }
+}
+.cos1 { width: 2px; height: 2px; left: 10%; top: 15%; animation-delay: 0s; }
+.cos2 { width: 1px; height: 1px; left: 30%; top: 8%; animation-delay: 0.5s; }
+.cos3 { width: 2px; height: 2px; left: 60%; top: 20%; animation-delay: 1s; }
+.cos4 { width: 1px; height: 1px; left: 80%; top: 10%; animation-delay: 1.5s; }
+.cos5 { width: 3px; height: 3px; left: 45%; top: 30%; animation-delay: 2s; background: #a855f7; }
+.cos6 { width: 1px; height: 1px; left: 15%; top: 55%; animation-delay: 0.3s; }
+.cos7 { width: 2px; height: 2px; left: 75%; top: 60%; animation-delay: 0.8s; }
+
+.co-entity {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -55%);
+}
+.co-eye {
+  width: 80px; height: 50px;
+  border-radius: 50%;
+  border: 1px solid #a855f733;
+  position: relative;
+  overflow: hidden;
+  animation: eyeBlink 6s ease-in-out infinite;
+}
+@keyframes eyeBlink {
+  0%, 90%, 100% { height: 50px; }
+  94%, 96% { height: 2px; }
+}
+.co-pupil {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #a855f7 0%, #000 60%);
+  box-shadow: 0 0 20px #a855f7;
+  animation: pupilShift 4s ease-in-out infinite;
+}
+@keyframes pupilShift {
+  0%, 100% { transform: translate(-50%, -50%); }
+  25% { transform: translate(-60%, -55%); }
+  75% { transform: translate(-40%, -45%); }
+}
+.co-iris-ring {
+  position: absolute; inset: 4px;
+  border-radius: 50%;
+  border: 1px solid #7c3aed55;
+  animation: irisRotate 8s linear infinite;
+}
+@keyframes irisRotate { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+
+.co-tendrils {
+  position: absolute; left: 50%; top: 50%;
+}
+.co-tendril {
+  position: absolute;
+  width: 1px; height: 0px;
+  background: linear-gradient(180deg, #a855f755, transparent);
+  transform-origin: top center;
+  animation: tendrilGrow 6s ease-in-out infinite;
+}
+@keyframes tendrilGrow {
+  0%, 100% { height: 0; opacity: 0; }
+  40%, 60% { height: 60px; opacity: 0.6; }
+}
+.ct1 { transform: rotate(0deg); animation-delay: 0s; }
+.ct2 { transform: rotate(40deg); animation-delay: 0.3s; }
+.ct3 { transform: rotate(80deg); animation-delay: 0.6s; }
+.ct4 { transform: rotate(120deg); animation-delay: 0.9s; }
+.ct5 { transform: rotate(160deg); animation-delay: 1.2s; }
+.ct6 { transform: rotate(200deg); animation-delay: 1.5s; }
+.ct7 { transform: rotate(240deg); animation-delay: 1.8s; }
+.ct8 { transform: rotate(280deg); animation-delay: 2.1s; }
+.ct9 { transform: rotate(320deg); animation-delay: 2.4s; }
+
+.co-sanity {
+  position: absolute; bottom: 16px; left: 16px; right: 16px;
+}
+.sanity-bar-bg {
+  height: 3px; background: #1a1a2e; border-radius: 2px;
+}
+.sanity-bar-fill {
+  height: 100%; width: 35%;
+  background: linear-gradient(90deg, #ff0080, #a855f7);
+  border-radius: 2px;
+  animation: sanityDrain 8s ease-in-out infinite alternate;
+  box-shadow: 0 0 6px #a855f7;
+}
+@keyframes sanityDrain {
+  from { width: 35%; }
+  to { width: 20%; }
+}
+.sanity-label {
+  font-size: 0.6em; color: #a855f777;
+  letter-spacing: 0.15em;
+  margin-bottom: 4px;
+}
+
+.co-distort {
+  position: absolute; inset: 0;
+  animation: distortWorld 8s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes distortWorld {
+  from { filter: none; }
+  to { filter: hue-rotate(30deg) saturate(2); transform: scale(1.01) skewX(0.5deg); }
+}
+
+/* ─── COMBO 4: 좀비 × 라이터 ─── */
+.cs-zombie-lighter { background: #020100; }
+
+.zl-fog {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 70%, #3a200022 0%, #020100 60%);
+}
+
+.zl-lighter {
+  position: absolute; left: 50%; bottom: 20px;
+  transform: translateX(-50%);
+}
+.zl-flame { font-size: 1.2em; animation: zlFlame 0.25s ease-in-out infinite alternate; }
+@keyframes zlFlame {
+  from { transform: scaleX(1) scaleY(1) translateY(0); }
+  to { transform: scaleX(0.85) scaleY(1.12) translateY(-2px); }
+}
+.zl-glow {
+  position: absolute; left: 50%; top: -10px;
+  transform: translateX(-50%);
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ff6a0033 0%, transparent 70%);
+  animation: glowWaver 0.25s ease-in-out infinite alternate;
+}
+@keyframes glowWaver { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.2); } }
+
+.zl-zombie {
+  position: absolute;
+  opacity: 0;
+  font-size: 1.3em;
+  filter: sepia(1) saturate(2) hue-rotate(-30deg) brightness(0.3);
+}
+.zl-zombie.near {
+  animation: zlNear 0.25s ease-in-out infinite alternate;
+}
+@keyframes zlNear {
+  from { opacity: 0.3; }
+  to { opacity: 0.5; }
+}
+.zlz1 { left: 15%; top: 25%; opacity: 0; }
+.zlz2 { right: 20%; top: 40%; animation: zlFar 0.25s ease-in-out infinite alternate; }
+@keyframes zlFar { from { opacity: 0.1; } to { opacity: 0.2; } }
+.zlz3 { left: 38%; top: 20%; }
+
+.zl-heartbeat-indicator {
+  position: absolute; top: 12px; left: 12px;
+  display: flex; align-items: center; gap: 6px;
+}
+.zl-hb-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #8b0000;
+  animation: zlHb 0.6s ease-in-out infinite;
+  box-shadow: 0 0 6px #8b0000;
+}
+@keyframes zlHb {
+  0%, 100% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.5); opacity: 1; }
+}
+.zl-hb-label { font-size: 0.6em; color: #8b000088; letter-spacing: 0.1em; }
+
+/* ─── COMBO 5: 사다코 × 소나 (특수: 소나 쓰면 귀신이 들음) ─── */
+.cs-ghost-sonar { background: #000305; }
+
+.gs-scan {
+  position: absolute; border-radius: 50%;
+  border: 1px solid #a8d0e644;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  animation: gsScan 4s ease-out infinite;
+}
+.gs-scan:nth-child(2) { animation-delay: 0.5s; border-color: #a8d0e622; }
+@keyframes gsScan {
+  0% { width: 0; height: 0; margin-left: 0; margin-top: 0; opacity: 0.8; }
+  100% { width: 600px; height: 600px; margin-left: -300px; margin-top: -300px; opacity: 0; }
+}
+
+.gs-ghost-revealed {
+  position: absolute;
+  opacity: 0;
+  animation: gsGhostReveal 4s ease-out infinite;
+}
+@keyframes gsGhostReveal {
+  0%, 100% { opacity: 0; }
+  8%, 20% { opacity: 0.9; }
+  30% { opacity: 0; }
+}
+.gsr1 { left: 30%; top: 25%; font-size: 1.4em; filter: grayscale(1) brightness(0.3); animation-delay: 0.1s; }
+.gsr2 { right: 25%; top: 40%; font-size: 1.2em; filter: grayscale(1) brightness(0.2); animation-delay: 0.3s; }
+
+.gs-warning-text {
+  position: absolute; top: 50%; left: 0; right: 0;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: 0.65em; color: #a8d0e644;
+  letter-spacing: 0.2em;
+  animation: gsWarn 4s ease-out infinite;
+  padding: 0 20px;
+}
+@keyframes gsWarn {
+  0%, 100% { opacity: 0; }
+  12%, 22% { opacity: 1; color: #fff; }
+  28% { opacity: 0; }
+}
+
+.gs-player {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px; height: 10px;
+  background: #a8d0e6;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #a8d0e6;
+  z-index: 10;
+}
+
+/* ─── COMBO 6: 코스믹 × 손전등 (보면 안됨) ─── */
+.cs-cosmic-flash { background: #000; }
+
+.cf-void { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, #0a001a 0%, #000 80%); }
+
+.cf-beam {
+  position: absolute; left: 50%; bottom: 30px;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 60px solid transparent;
+  border-right: 60px solid transparent;
+  border-bottom: 220px solid #ffffffaa;
+  filter: blur(5px);
+  animation: cfBeam 5s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+@keyframes cfBeam {
+  0%, 100% { transform: translateX(-50%) rotate(-20deg); border-bottom-color: #ffffff11; }
+  50% { transform: translateX(-50%) rotate(20deg); border-bottom-color: #ffffff18; }
+}
+
+.cf-entity {
+  position: absolute; left: 30%; top: 20%;
+  opacity: 0;
+  animation: cfEntityReveal 5s ease-in-out infinite;
+}
+@keyframes cfEntityReveal {
+  0%, 100% { opacity: 0; }
+  30%, 60% { opacity: 0.8; }
+}
+.cf-entity-shape {
+  width: 50px; height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #a855f777 0%, transparent 70%);
+  border: 1px solid #a855f733;
+  animation: entityRotate 3s linear infinite;
+}
+@keyframes entityRotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.cf-warning-dont-look {
+  position: absolute; top: 12px; left: 0; right: 0;
+  text-align: center;
+  font-size: 0.62em; color: #ff000055;
+  letter-spacing: 0.2em;
+  animation: dontLook 5s ease-in-out infinite;
+}
+@keyframes dontLook {
+  0%, 100% { opacity: 0; }
+  30%, 55% { opacity: 1; color: #ff0000; }
+  65% { opacity: 0; }
+}
+
+.cf-sanity-crack {
+  position: absolute; top: 30%; left: 0; right: 0; bottom: 0;
+  opacity: 0;
+  animation: crackReveal 5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes crackReveal {
+  0%, 100% { opacity: 0; }
+  35%, 55% { opacity: 1; }
+  65% { opacity: 0; }
+}
+.crack-line {
+  position: absolute;
+  background: #a855f722;
+  animation: crackGrow 5s ease-in-out infinite;
+}
+.crack-line:nth-child(1) { width: 1px; height: 80px; left: 30%; top: 10%; transform: rotate(15deg); }
+.crack-line:nth-child(2) { width: 1px; height: 60px; left: 60%; top: 30%; transform: rotate(-25deg); }
+.crack-line:nth-child(3) { width: 1px; height: 100px; left: 45%; top: 20%; transform: rotate(5deg); }
+
+.cf-player {
+  position: absolute; left: 50%; bottom: 20px;
+  transform: translateX(-50%);
+  width: 10px; height: 10px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #fff;
+}
+
+/* ═══════════════════════════════════════
+   RECOMMENDATION BOX
+═══════════════════════════════════════ */
+.recommend {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 28px 80px;
+}
+.recommend-card {
+  background: linear-gradient(135deg, #0d0518 0%, #0a0a1a 100%);
+  border: 1px solid #a855f733;
+  border-radius: 24px;
+  padding: 48px;
+  position: relative;
+  overflow: hidden;
+}
+.recommend-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, #a855f7, transparent);
+}
+.rec-badge {
+  display: inline-block;
+  background: #a855f722;
+  color: #a855f7;
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 0.7em;
+  letter-spacing: 0.2em;
+  margin-bottom: 20px;
+  border: 1px solid #a855f744;
+}
+.rec-title { font-size: 2em; font-weight: 800; margin-bottom: 16px; }
+.rec-title em { font-style: normal; color: #a855f7; }
+.rec-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+}
+@media (max-width: 700px) { .rec-body { grid-template-columns: 1fr; } }
+.rec-desc { color: #888; font-size: 0.9em; line-height: 1.8; }
+.rec-rules { }
+.rec-rule {
+  padding: 12px 0;
+  border-bottom: 1px solid #1a1a2e;
+  font-size: 0.85em;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.rec-rule:last-child { border-bottom: none; }
+.rule-icon { font-size: 1.1em; flex-shrink: 0; margin-top: 1px; }
+.rule-text { color: #777; line-height: 1.5; }
+.rule-text strong { color: #ddd; }
+
+/* ═══════════════════════════════════════
+   DIVIDER
+═══════════════════════════════════════ */
+.divider {
+  border: none;
+  border-top: 1px solid #1a1a2e;
+  margin: 0 28px;
+}
+
+/* ═══════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════ */
+@media (max-width: 600px) {
+  .hero { padding: 48px 16px 40px; }
+  .section, .recommend { padding-left: 16px; padding-right: 16px; }
+  .combo-screen { height: 220px; }
+  .recommend-card { padding: 28px 20px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ HERO ═══ -->
+<div class="hero">
+  <div class="eyebrow">Concept C Expansion · 공포 세계관 탐험</div>
+  <h1>"어둠 속에서<br><em>살아남아라</em>"</h1>
+  <p>시야 제한 × 공포 × 퍼즐 탈출.<br>
+  3가지 공포 테마 × 다양한 조작 방식으로 나눠보는 브레인스토밍입니다.</p>
+</div>
+
+<!-- ═══ SECTION 1: 공포 테마 ═══ -->
+<div class="section">
+  <div class="section-head">
+    <span class="section-num">01 — 테마</span>
+    <div>
+      <div class="section-title">어떤 공포인가</div>
+      <div class="section-sub">공포의 종류가 게임의 분위기와 규칙을 완전히 바꾼다</div>
+    </div>
+  </div>
+
+  <div class="themes-grid">
+
+    <!-- ZOMBIE -->
+    <div class="theme-card">
+      <div class="theme-screen ts-zombie">
+        <div class="fog"></div>
+        <div class="grid"></div>
+        <div class="z-blood"></div>
+        <div class="z-figure z1">🧟</div>
+        <div class="z-figure z2">🧟</div>
+        <div class="z-figure z3">🧟</div>
+        <div class="z-figure z4">🧟</div>
+        <div class="z-text">OUTBREAK ZONE · DAY 3</div>
+      </div>
+      <div class="theme-label" style="background:#0a0000;">
+        <div class="tl-name" style="color:#cc2200;">좀비 호러</div>
+        <div class="tl-sub">Survival Horror</div>
+        <div class="tl-desc">
+          명확한 위협. 떼로 몰려오는 좀비들. 소리에 반응한다.<br>
+          폐허가 된 도시, 병원, 지하도를 탈출해야 한다.
+          위험이 눈에 보이지만 — 너무 많다.
+        </div>
+        <div class="tl-palette">
+          <div class="palette-swatch" style="background:#8b0000;" title="혈육"></div>
+          <div class="palette-swatch" style="background:#1a0000;" title="어둠"></div>
+          <div class="palette-swatch" style="background:#4a7c59;" title="병적 녹색"></div>
+          <div class="palette-swatch" style="background:#cc9933;" title="비상등"></div>
+          <div class="palette-swatch" style="background:#2a1800;" title="폐허"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GHOST -->
+    <div class="theme-card">
+      <div class="theme-screen ts-ghost">
+        <div class="corridor"></div>
+        <div class="g-wall-l"></div>
+        <div class="g-wall-r"></div>
+        <div class="g-floor"></div>
+        <div class="g-ceiling"></div>
+        <div class="g-cold-light"></div>
+        <div class="g-static"></div>
+        <div class="g-sadako">
+          <div class="g-ghost-hair">
+            <div class="hair-strand hs-a"></div>
+            <div class="hair-strand hs-b"></div>
+            <div class="hair-strand hs-c"></div>
+            <div class="hair-strand hs-d"></div>
+            <div class="hair-strand hs-e"></div>
+          </div>
+          <div class="g-sadako-face" style="font-size:2.2em;filter:grayscale(1) brightness(0.3);">👤</div>
+        </div>
+        <div class="g-water"></div>
+      </div>
+      <div class="theme-label" style="background:#000a14;">
+        <div class="tl-name" style="color:#a8d0e6;">동양 귀신</div>
+        <div class="tl-sub">J-Horror · 사다코·전우치 스타일</div>
+        <div class="tl-desc">
+          소리 없이 나타난다. 눈을 마주치면 위험하다.<br>
+          좁고 젖은 복도. 삐걱이는 마루. 물 소리.<br>
+          어디선가 오고 있다 — 언제인지 모를 뿐.
+        </div>
+        <div class="tl-palette">
+          <div class="palette-swatch" style="background:#a8d0e6;" title="냉기"></div>
+          <div class="palette-swatch" style="background:#000a14;" title="심연"></div>
+          <div class="palette-swatch" style="background:#f5f5f5;" title="흰 피부"></div>
+          <div class="palette-swatch" style="background:#1a3a4a;" title="복도"></div>
+          <div class="palette-swatch" style="background:#0d2030;" title="물기"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COSMIC -->
+    <div class="theme-card">
+      <div class="theme-screen ts-cosmic">
+        <div class="void"></div>
+        <div class="c-star cs1"></div>
+        <div class="c-star cs2"></div>
+        <div class="c-star cs3"></div>
+        <div class="c-star cs4"></div>
+        <div class="c-star cs5"></div>
+        <div class="c-star cs6"></div>
+        <div class="c-star cs7"></div>
+        <div class="c-star cs8"></div>
+        <div class="c-star cs9"></div>
+        <div class="c-entity">
+          <div class="c-entity-core">
+            <div class="c-tentacle"></div>
+            <div class="c-tentacle"></div>
+            <div class="c-tentacle"></div>
+            <div class="c-tentacle"></div>
+            <div class="c-tentacle"></div>
+            <div class="c-tentacle"></div>
+            <div class="c-tentacle"></div>
+            <div class="c-tentacle"></div>
+          </div>
+        </div>
+        <div class="c-rift"></div>
+      </div>
+      <div class="theme-label" style="background:#020008;">
+        <div class="tl-name" style="color:#a855f7;">코스믹 호러</div>
+        <div class="tl-sub">Lovecraftian · 이해 불가능한 존재</div>
+        <div class="tl-desc">
+          적을 보면 정신력(Sanity)이 닳는다. 보지 않고 피해야 한다.<br>
+          공간 자체가 왜곡된다. 규칙이 바뀐다.<br>
+          적이 무엇인지조차 이해할 수 없다.
+        </div>
+        <div class="tl-palette">
+          <div class="palette-swatch" style="background:#7c3aed;" title="심우주"></div>
+          <div class="palette-swatch" style="background:#000;" title="절대 어둠"></div>
+          <div class="palette-swatch" style="background:#a855f7;" title="신호"></div>
+          <div class="palette-swatch" style="background:#1e1b4b;" title="공허"></div>
+          <div class="palette-swatch" style="background:#f59e0b;" title="눈"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ═══ SECTION 2: 조작 방식 ═══ -->
+<div class="section">
+  <div class="section-head">
+    <span class="section-num">02 — 조작</span>
+    <div>
+      <div class="section-title">어둠을 어떻게 탐색하는가</div>
+      <div class="section-sub">조작 방식이 게임의 긴장감과 전략을 결정한다</div>
+    </div>
+  </div>
+
+  <div class="mechanics-grid">
+
+    <!-- FLASHLIGHT -->
+    <div class="mech-card">
+      <div class="mech-screen ms-flashlight">
+        <div class="fl-darkness"></div>
+        <div class="fl-beam"></div>
+        <div class="fl-reveal">🚪</div>
+        <div class="fl-player"></div>
+        <div class="fl-bat-bar">🔋 72%</div>
+      </div>
+      <div class="mech-info">
+        <div class="mech-icon">🔦</div>
+        <div class="mech-name">손전등</div>
+        <div class="mech-desc">드래그/스와이프로 방향 조절. 좁은 원뿔형 시야. 배터리가 제한됨.</div>
+        <div class="mech-rule">⚡ 배터리가 떨어지면 완전한 어둠. 충전소까지 살아서 가야 한다.</div>
+      </div>
+    </div>
+
+    <!-- SONAR -->
+    <div class="mech-card">
+      <div class="mech-screen ms-sonar">
+        <div class="sonar-ring sr1"></div>
+        <div class="sonar-ring sr2"></div>
+        <div class="sonar-ring sr3"></div>
+        <div class="sonar-dot sd1"></div>
+        <div class="sonar-dot sd2"></div>
+        <div class="sonar-dot sd3"></div>
+        <div class="sonar-center"></div>
+      </div>
+      <div class="mech-info">
+        <div class="mech-icon">📡</div>
+        <div class="mech-name">소나 / 메아리</div>
+        <div class="mech-desc">탭하면 음파가 퍼지며 0.5초 주변이 보임. 하지만 소리가 난다.</div>
+        <div class="mech-rule">⚠️ 소나 소리가 적을 끌어들일 수 있다. 탭할지 말지가 핵심 긴장감.</div>
+      </div>
+    </div>
+
+    <!-- LIGHTER -->
+    <div class="mech-card">
+      <div class="mech-screen ms-lighter">
+        <div class="lighter-glow"></div>
+        <div class="lighter-reveal">🚪</div>
+        <div class="lighter-flame">
+          <div class="flame-inner">🔥</div>
+        </div>
+        <div class="lighter-hint">바람에 꺼질 수 있음</div>
+      </div>
+      <div class="mech-info">
+        <div class="mech-icon">🔥</div>
+        <div class="mech-name">라이터</div>
+        <div class="mech-desc">아주 좁은 반경, 따뜻한 빛. 바람이 불면 꺼진다. 연료 제한.</div>
+        <div class="mech-rule">💨 빠르게 움직이면 꺼짐. 어둠 속에서 숨기 위해 일부러 끌 수도 있다.</div>
+      </div>
+    </div>
+
+    <!-- NIGHT VISION -->
+    <div class="mech-card">
+      <div class="mech-screen ms-nightvision">
+        <div class="nv-overlay"></div>
+        <div class="nv-scanline"></div>
+        <div class="nv-scene">🚪🧟🪑</div>
+        <div class="nv-vignette"></div>
+        <div class="nv-blink">● REC</div>
+      </div>
+      <div class="mech-info">
+        <div class="mech-icon">🟢</div>
+        <div class="mech-name">나이트비전</div>
+        <div class="mech-desc">전체가 보이지만 녹색 열화상. 배터리 소모. 현실감이 달라진다.</div>
+        <div class="mech-rule">🔋 오래 쓸수록 화면이 깜박거린다. 완전히 꺼지면 장님이 된다.</div>
+      </div>
+    </div>
+
+    <!-- HEARTBEAT -->
+    <div class="mech-card">
+      <div class="mech-screen ms-heartbeat">
+        <div class="hb-graph">
+          <div class="hb-line"></div>
+          <div class="hb-spike hs1"></div>
+          <div class="hb-spike hs2"></div>
+          <div class="hb-spike hs3"></div>
+        </div>
+        <div class="hb-danger">심박수 <span>142 BPM</span></div>
+      </div>
+      <div class="mech-info">
+        <div class="mech-icon">💓</div>
+        <div class="mech-name">심박수 감지</div>
+        <div class="mech-desc">화면은 어둠. 적이 가까울수록 심박수 UI가 빨라진다. 소리로만 감지.</div>
+        <div class="mech-rule">🩺 심박수가 너무 올라가면 쓰러진다. 진정시키는 행동이 필요하다.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ═══ SECTION 3: 조합 컨셉 ═══ -->
+<div class="section">
+  <div class="section-head">
+    <span class="section-num">03 — 조합</span>
+    <div>
+      <div class="section-title">테마 × 조작 = 완전히 다른 게임</div>
+      <div class="section-sub">6가지 핵심 조합. 각각 완전히 다른 공포와 전략을 만든다.</div>
+    </div>
+  </div>
+
+  <div class="combos-grid">
+
+    <!-- COMBO 1: 좀비 × 소나 -->
+    <div class="combo-card">
+      <div class="combo-screen cs-zombie-sonar">
+        <div class="zs-scan-ring"></div>
+        <div class="zs-scan-ring"></div>
+        <div class="zs-scan-ring"></div>
+        <div class="zs-zombie zz1">🧟</div>
+        <div class="zs-zombie zz2">🧟</div>
+        <div class="zs-zombie zz3">🧟</div>
+        <div class="zs-player"></div>
+        <div class="zs-warning">좀비가 소리를 들었습니다</div>
+        <div class="zs-caption">TAP = NOISE = DANGER</div>
+      </div>
+      <div class="combo-info">
+        <div class="combo-badge" style="color:#8b0000;border-color:#8b000044;background:#8b000011;">🧟 좀비 × 📡 소나</div>
+        <div class="combo-title">침묵의 탈출</div>
+        <div class="combo-title-en">Dead Silence</div>
+        <div class="combo-hook" style="color:#cc4444;">탭하면 보인다 — 하지만 좀비도 듣는다.</div>
+        <div class="combo-desc">
+          탭(소나)하면 0.5초 동안 주변이 드러난다.<br>
+          하지만 그 소리를 좀비들이 듣고 몰려온다.<br>
+          얼마나 자주 탭할지 결정하는 것이 핵심 전략.
+        </div>
+        <div class="combo-special" style="background:#8b000015;border-left:3px solid #8b0000;">
+          <div class="label" style="color:#cc4444;">핵심 딜레마</div>
+          탭 많이 → 잘 보임 → 좀비 몰림<br>
+          탭 적게 → 거의 안 보임 → 안전하지만 길을 잃음
+        </div>
+        <div class="feature-list">
+          <span>퍼즐: 소리 없이 문을 열어야 하는 구간</span>
+          <span>좀비는 소나 반향 위치로 이동함</span>
+          <span>탈출: 특정 방까지 살아서 도달</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMBO 2: 사다코 × 손전등 -->
+    <div class="combo-card">
+      <div class="combo-screen cs-ghost-flash">
+        <div class="gf-corridor"></div>
+        <div class="gf-wall-l"></div>
+        <div class="gf-wall-r"></div>
+        <div class="gf-beam"></div>
+        <div class="gf-ghost">
+          <div class="gf-ghost-hair">
+            <div class="hair-strand hs-a"></div>
+            <div class="hair-strand hs-b"></div>
+            <div class="hair-strand hs-c"></div>
+            <div class="hair-strand hs-d"></div>
+            <div class="hair-strand hs-e"></div>
+          </div>
+          <div class="gf-ghost-face">👤</div>
+        </div>
+        <div class="gf-floor-water"></div>
+        <div class="gf-player"></div>
+        <div class="gf-curse-meter">
+          <span class="curse-label">저주</span>
+          <div class="curse-dots">
+            <div class="curse-dot filled"></div>
+            <div class="curse-dot filled"></div>
+            <div class="curse-dot filled"></div>
+            <div class="curse-dot"></div>
+            <div class="curse-dot"></div>
+          </div>
+        </div>
+      </div>
+      <div class="combo-info">
+        <div class="combo-badge" style="color:#a8d0e6;border-color:#a8d0e633;background:#a8d0e611;">👻 사다코 × 🔦 손전등</div>
+        <div class="combo-title">빛을 비추지 마</div>
+        <div class="combo-title-en">Don't Look</div>
+        <div class="combo-hook" style="color:#a8d0e6;">귀신에게 손전등을 비추면 — 저주가 쌓인다.</div>
+        <div class="combo-desc">
+          손전등으로 좁은 복도를 탐색한다.<br>
+          귀신은 갑자기 나타난다. 빛이 닿으면 저주 게이지 +1.<br>
+          저주가 5 쌓이면 게임 오버. 우회로를 찾아야 한다.
+        </div>
+        <div class="combo-special" style="background:#a8d0e611;border-left:3px solid #a8d0e644;">
+          <div class="label" style="color:#a8d0e6;">공포의 규칙</div>
+          귀신은 빛을 받으면 멈춘다. 하지만 저주가 쌓인다.<br>
+          어둠 속 귀신은 이동한다. 하지만 저주는 안 쌓인다.
+        </div>
+        <div class="feature-list">
+          <span>퍼즐: 귀신 없이 특정 방에 접근하기</span>
+          <span>우회로: 숨어서 귀신이 지나가길 기다리기</span>
+          <span>탈출: 저주 5 되기 전에 출구 찾기</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMBO 3: 코스믹 × 정신력 -->
+    <div class="combo-card">
+      <div class="combo-screen cs-cosmic-sanity">
+        <div class="co-void"></div>
+        <div class="co-stars">
+          <div class="co-star cos1"></div>
+          <div class="co-star cos2"></div>
+          <div class="co-star cos3"></div>
+          <div class="co-star cos4"></div>
+          <div class="co-star cos5"></div>
+          <div class="co-star cos6"></div>
+          <div class="co-star cos7"></div>
+        </div>
+        <div class="co-distort">
+          <div class="co-entity">
+            <div class="co-eye">
+              <div class="co-iris-ring"></div>
+              <div class="co-pupil"></div>
+            </div>
+            <div class="co-tendrils">
+              <div class="co-tendril ct1"></div>
+              <div class="co-tendril ct2"></div>
+              <div class="co-tendril ct3"></div>
+              <div class="co-tendril ct4"></div>
+              <div class="co-tendril ct5"></div>
+              <div class="co-tendril ct6"></div>
+              <div class="co-tendril ct7"></div>
+              <div class="co-tendril ct8"></div>
+              <div class="co-tendril ct9"></div>
+            </div>
+          </div>
+        </div>
+        <div class="co-sanity">
+          <div class="sanity-label">SANITY</div>
+          <div class="sanity-bar-bg">
+            <div class="sanity-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+      <div class="combo-info">
+        <div class="combo-badge" style="color:#a855f7;border-color:#a855f744;background:#a855f711;">🌌 코스믹 × 💜 정신력</div>
+        <div class="combo-title">보지 마라</div>
+        <div class="combo-title-en">Avert Your Eyes</div>
+        <div class="combo-hook" style="color:#a855f7;">볼수록 세상이 무너진다. 안 보고 탈출해야 한다.</div>
+        <div class="combo-desc">
+          존재를 오래 볼수록 Sanity 수치가 감소.<br>
+          Sanity가 낮아지면 조작이 반전되거나 환각이 보임.<br>
+          적을 피하되, 퍼즐 단서는 반드시 봐야 한다. 딜레마.
+        </div>
+        <div class="combo-special" style="background:#a855f711;border-left:3px solid #a855f744;">
+          <div class="label" style="color:#a855f7;">Sanity 시스템</div>
+          100% → 정상<br>
+          60% → 가끔 환각, 소리 왜곡<br>
+          30% → 조작 방향 반전, 지도 뒤집힘<br>
+          0% → 완전 발광 → 게임 오버
+        </div>
+        <div class="feature-list">
+          <span>퍼즐: 단서를 짧게 보고 기억하기</span>
+          <span>아이템: 정신 안정제 (Sanity 회복)</span>
+          <span>탈출: Sanity 1% 남기고 출구 통과</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMBO 4: 좀비 × 라이터 -->
+    <div class="combo-card">
+      <div class="combo-screen cs-zombie-lighter">
+        <div class="zl-fog"></div>
+        <div class="zl-glow"></div>
+        <div class="zl-zombie zlz1">🧟</div>
+        <div class="zl-zombie zlz2 near">🧟</div>
+        <div class="zl-zombie zlz3"></div>
+        <div class="zl-lighter">
+          <div class="zl-flame">🔥</div>
+        </div>
+        <div class="zl-heartbeat-indicator">
+          <div class="zl-hb-dot"></div>
+          <span class="zl-hb-label">NEAR</span>
+        </div>
+      </div>
+      <div class="combo-info">
+        <div class="combo-badge" style="color:#ff6a00;border-color:#ff6a0044;background:#ff6a0011;">🧟 좀비 × 🔥 라이터</div>
+        <div class="combo-title">작은 불꽃</div>
+        <div class="combo-title-en">Dying Light</div>
+        <div class="combo-hook" style="color:#ff8c44;">아주 좁은 빛. 빠르게 움직이면 꺼진다.</div>
+        <div class="combo-desc">
+          라이터의 좁은 불빛으로 폐허를 탐색한다.<br>
+          달리면 불이 꺼진다. 걸어야 한다.<br>
+          하지만 좀비가 오면 달아나고 싶어진다 — 그러면 불이 꺼진다.
+        </div>
+        <div class="combo-special" style="background:#ff6a0011;border-left:3px solid #ff6a0044;">
+          <div class="label" style="color:#ff8c44;">전략적 선택</div>
+          불을 끄고 어둠 속에 숨기 vs 불을 켜고 길을 찾기<br>
+          좀비는 빛을 보면 몰려온다. 불을 끄면 길을 잃는다.
+        </div>
+        <div class="feature-list">
+          <span>퍼즐: 어둠 속에서 촉각으로 스위치 찾기</span>
+          <span>연료: 다른 라이터 수집으로 보충</span>
+          <span>탈출: 연료 떨어지기 전에 출구 도달</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMBO 5: 사다코 × 소나 (귀신이 소리를 듣는다) -->
+    <div class="combo-card">
+      <div class="combo-screen cs-ghost-sonar">
+        <div class="gs-scan"></div>
+        <div class="gs-scan"></div>
+        <div class="gs-ghost-revealed gsr1">👤</div>
+        <div class="gs-ghost-revealed gsr2">👤</div>
+        <div class="gs-warning-text">귀신이 소리를 들었습니다</div>
+        <div class="gs-player"></div>
+      </div>
+      <div class="combo-info">
+        <div class="combo-badge" style="color:#d4eaf7;border-color:#d4eaf733;background:#d4eaf711;">👻 사다코 × 📡 소나</div>
+        <div class="combo-title">울리지 마라</div>
+        <div class="combo-title-en">Don't Make a Sound</div>
+        <div class="combo-hook" style="color:#d4eaf7;">소나를 쓰면 귀신이 위치를 안다. 안 쓰면 아무것도 안 보인다.</div>
+        <div class="combo-desc">
+          소나(탭)를 쓰면 0.5초 동안 공간이 드러난다.<br>
+          하지만 귀신은 청각이 극도로 예민하다.<br>
+          소나 소리를 들으면 귀신이 정확히 달려온다.
+        </div>
+        <div class="combo-special" style="background:#d4eaf711;border-left:3px solid #d4eaf733;">
+          <div class="label" style="color:#d4eaf7;">귀신의 특성</div>
+          탭 1회 → 귀신이 방향 인식<br>
+          탭 2회 연속 → 귀신이 달려옴<br>
+          30초 침묵 → 귀신이 현위치를 잃음
+        </div>
+        <div class="feature-list">
+          <span>퍼즐: 소나 없이 특정 물건 찾기</span>
+          <span>전략: 귀신 반대편으로 소나 유인</span>
+          <span>탈출: 귀신을 방에 가두고 탈출</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMBO 6: 코스믹 × 손전등 (보면 미쳐감) -->
+    <div class="combo-card">
+      <div class="combo-screen cs-cosmic-flash">
+        <div class="cf-void"></div>
+        <div class="cf-beam"></div>
+        <div class="cf-entity">
+          <div class="cf-entity-shape"></div>
+        </div>
+        <div class="cf-sanity-crack">
+          <div class="crack-line"></div>
+          <div class="crack-line"></div>
+          <div class="crack-line"></div>
+        </div>
+        <div class="cf-warning-dont-look">직접 보지 마십시오</div>
+        <div class="cf-player"></div>
+      </div>
+      <div class="combo-info">
+        <div class="combo-badge" style="color:#a855f7;border-color:#a855f744;background:#a855f711;">🌌 코스믹 × 🔦 손전등</div>
+        <div class="combo-title">눈을 돌려라</div>
+        <div class="combo-title-en">Look Away</div>
+        <div class="combo-hook" style="color:#c084fc;">손전등으로 길을 찾아야 한다. 하지만 적에게 비추면 미쳐간다.</div>
+        <div class="combo-desc">
+          손전등을 비추며 미로를 탐색한다.<br>
+          존재가 빛 속에 들어오면 Sanity 급격히 감소.<br>
+          즉시 다른 방향으로 돌려야 한다.
+        </div>
+        <div class="combo-special" style="background:#a855f711;border-left:3px solid #a855f744;">
+          <div class="label" style="color:#c084fc;">손전등 딜레마</div>
+          존재가 어디 있는지 모름 → 어떤 방향이든 비출 때 공포<br>
+          Sanity 낮으면 손전등 방향이 가끔 제멋대로 움직임
+        </div>
+        <div class="feature-list">
+          <span>퍼즐: 적이 없는 방향 찾아 단서 수집</span>
+          <span>아이템: 눈가리개 (10초간 Sanity 보호)</span>
+          <span>탈출: 존재를 직접 보지 않고 출구 통과</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ═══ RECOMMENDATION ═══ -->
+<div class="recommend">
+  <div class="recommend-card">
+    <div class="rec-badge">클로드의 추천</div>
+    <div class="rec-title">내가 가장 만들고 싶은 조합:<br><em>사다코 × 손전등 + 저주 시스템</em></div>
+    <div class="rec-body">
+      <div class="rec-desc">
+        <p style="margin-bottom:16px;">
+          "빛을 비추지 마" (Don't Look) 컨셉이 가장 독창적이라고 판단합니다.
+        </p>
+        <p style="margin-bottom:16px;">
+          일반 공포게임은 "빛 = 안전"입니다. 그런데 이 게임은 반대예요 —
+          <strong style="color:#a8d0e6;">귀신에게 빛을 비추면 저주가 쌓인다.</strong>
+          이 규칙 하나가 완전히 새로운 공포를 만듭니다.
+        </p>
+        <p style="margin-bottom:16px;">
+          플레이어는 귀신을 보고 싶지 않지만, 보지 않으면 길을 잃습니다.
+          본능과 생존이 충돌하는 순간이 계속 발생합니다.
+        </p>
+        <p style="color:#555;">
+          손전등 + 저주 시스템은 구현도 명확하고,
+          동양 귀신 특유의 차갑고 조용한 공포와 완벽하게 맞습니다.
+        </p>
+      </div>
+      <div class="rec-rules">
+        <div class="rec-rule">
+          <span class="rule-icon">🔦</span>
+          <div class="rule-text"><strong>드래그로 손전등 방향 조절</strong><br>좁은 원뿔형 시야. 배터리 제한.</div>
+        </div>
+        <div class="rec-rule">
+          <span class="rule-icon">👻</span>
+          <div class="rule-text"><strong>귀신은 소리 없이 나타난다</strong><br>예측 불가. 어디서든 등장 가능.</div>
+        </div>
+        <div class="rec-rule">
+          <span class="rule-icon">⚡</span>
+          <div class="rule-text"><strong>귀신에게 빛 닿음 → 저주 +1</strong><br>저주 5 = 게임 오버. 우회가 핵심.</div>
+        </div>
+        <div class="rec-rule">
+          <span class="rule-icon">🧩</span>
+          <div class="rule-text"><strong>퍼즐: 열쇠·코드·스위치 찾기</strong><br>귀신이 없는 방향만 탐색해야 한다.</div>
+        </div>
+        <div class="rec-rule">
+          <span class="rule-icon">🚪</span>
+          <div class="rule-text"><strong>목표: 출구까지 살아서 도달</strong><br>매 판 랜덤 맵. 귀신 위치도 랜덤.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

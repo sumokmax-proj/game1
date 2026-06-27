@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>박동 — 플레이 데모</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body {
+  width:100%; height:100%;
+  background:#000;
+  overflow:hidden;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#c {
+  display:block;
+  position:absolute;
+  top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  touch-action:none;
+  image-rendering:pixelated;
+}
+#hint {
+  position:fixed;
+  bottom:20px; left:0; right:0;
+  text-align:center;
+  font-family:-apple-system,sans-serif;
+  font-size:13px;
+  color:rgba(255,255,255,0.2);
+  letter-spacing:0.1em;
+  pointer-events:none;
+  z-index:100;
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">PC: WASD 이동 · SPACE 소나 &nbsp;|&nbsp; 모바일: 스와이프 이동 · 탭 소나</div>
+<script>
+// ═══════════════════════════════════════════════════════
+//  PULSE — SONAR DEMO
+//  Tutorial-free: the first 3 seconds teach everything
+// ═══════════════════════════════════════════════════════
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+// ── CONSTANTS ──
+const COLS = 15, ROWS = 21;
+let CELL = 24;
+let GX = 0, GY = 40; // game area offset on canvas
+
+// ── STATE ──
+let maze = [];
+let player = { x:1, y:1 };
+let entity = { x:COLS-2, y:ROWS-2 };
+let exit   = { x:COLS-2, y:1 };
+let sanity = 100;
+let gameState = 'intro'; // intro | playing | won | lost
+let introPhase = 0; // 0=fade in, 1=show text, 2=auto-pulse, 3=play
+let introTimer = 0;
+let lastTime = 0;
+
+// ── VISUAL STATE ──
+let revealed = {}; // "x,y" → { alpha, maxAlpha, isWall, isEntity, isExit, isFalse, ts, dur }
+let pulseRings = []; // { r, alpha }
+let entityMoveTimer = 0;
+let entityShakeTimer = 0;
+let screenShake = { x:0, y:0 };
+let fadeAlpha = 1;
+let wonTimer = 0;
+let lostTimer = 0;
+
+// ── INPUT ──
+let keys = {};
+let touchSt = null;
+let moveRepeat = { dx:0, dy:0, timer:0 };
+
+// ════════════════════════════════════════════
+//  MAZE GENERATION (recursive backtracker)
+// ════════════════════════════════════════════
+function genMaze() {
+  maze = Array.from({length:ROWS}, () => Array(COLS).fill(1));
+  function carve(x,y) {
+    maze[y][x] = 0;
+    const dirs = [[0,-2],[2,0],[0,2],[-2,0]].sort(()=>Math.random()-.5);
+    for (const [dx,dy] of dirs) {
+      const nx=x+dx, ny=y+dy;
+      if (nx>0&&nx<COLS-1&&ny>0&&ny<ROWS-1&&maze[ny][nx]===1) {
+        maze[y+dy/2][x+dx/2]=0;
+        carve(nx,ny);
+      }
+    }
+  }
+  carve(1,1);
+  // Force exit and entity start open
+  maze[exit.y][exit.x] = 0;
+  maze[entity.y][entity.x] = 0;
+}
+
+// ════════════════════════════════════════════
+//  BFS PATHFINDING
+// ════════════════════════════════════════════
+function bfs(fx,fy,tx,ty) {
+  const q = [{x:fx,y:fy,path:[]}];
+  const vis = new Set([`${fx},${fy}`]);
+  while (q.length) {
+    const {x,y,path} = q.shift();
+    if (x===tx&&y===ty) return path;
+    for (const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+      const nx=x+dx, ny=y+dy, k=`${nx},${ny}`;
+      if (nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&maze[ny][nx]===0&&!vis.has(k)) {
+        vis.add(k);
+        q.push({x:nx,y:ny,path:[...path,{x:nx,y:ny}]});
+      }
+    }
+  }
+  return [];
+}
+
+// ════════════════════════════════════════════
+//  SONAR PULSE
+// ════════════════════════════════════════════
+function sonar(fromX, fromY, isAuto=false) {
+  const MAX_R = isAuto ? 6 : 8;
+  pulseRings.push({r:0, maxR:MAX_R*CELL, alpha:1});
+
+  for (let dy=-MAX_R; dy<=MAX_R; dy++) {
+    for (let dx=-MAX_R; dx<=MAX_R; dx++) {
+      const dist = Math.sqrt(dx*dx+dy*dy);
+      if (dist > MAX_R) continue;
+      const cx=fromX+dx, cy=fromY+dy;
+      if (cx<0||cx>=COLS||cy<0||cy>=ROWS) continue;
+
+      const key = `${cx},${cy}`;
+      const isEnt = cx===entity.x && cy===entity.y;
+      const isEx  = cx===exit.x   && cy===exit.y;
+      const isW   = maze[cy][cx]===1;
+
+      // Sanity distortion: skip some walls
+      if (sanity<50 && isW && Math.random()<0.35) continue;
+
+      let dur = isEx ? 9e9 : (isEnt ? 3500 : 2000);
+      let maxA = isEx ? 1 : (isEnt ? 0.95 : Math.max(0.15, 1-dist/MAX_R*0.3));
+
+      revealed[key] = { x:cx, y:cy, isWall:isW, isEntity:isEnt, isExit:isEx, isFalse:false, alpha:maxA, maxAlpha:maxA, ts:Date.now(), dur };
+    }
+  }
+
+  // False blips (sanity effect)
+  if (sanity < 70 && !isAuto) {
+    const count = Math.floor((70-sanity)/12);
+    for (let i=0; i<count; i++) {
+      const angle = Math.random()*Math.PI*2;
+      const d = 2+Math.random()*5;
+      const fx = Math.round(fromX+Math.cos(angle)*d);
+      const fy = Math.round(fromY+Math.sin(angle)*d);
+      if (fx<0||fx>=COLS||fy<0||fy>=ROWS) continue;
+      const key = `${fx},${fy}`;
+      if (!revealed[key] || revealed[key].isFalse) {
+        revealed[key] = { x:fx, y:fy, isWall:false, isEntity:true, isFalse:true, isExit:false, alpha:0.45, maxAlpha:0.45, ts:Date.now(), dur:1400 };
+      }
+    }
+  }
+}
+
+// ════════════════════════════════════════════
+//  MOVE PLAYER
+// ════════════════════════════════════════════
+function movePlayer(dx,dy) {
+  if (gameState !== 'playing') return;
+  const nx=player.x+dx, ny=player.y+dy;
+  if (nx<0||nx>=COLS||ny<0||ny>=ROWS) return;
+  if (maze[ny][nx]===1) return; // wall
+  player.x=nx; player.y=ny;
+  if (player.x===exit.x && player.y===exit.y) {
+    gameState='won'; wonTimer=0;
+  }
+}
+
+// ════════════════════════════════════════════
+//  GAME RESTART
+// ════════════════════════════════════════════
+function restart() {
+  genMaze();
+  player  = {x:1, y:1};
+  entity  = {x:COLS-2, y:ROWS-2};
+  sanity  = 100;
+  revealed = {};
+  pulseRings = [];
+  entityMoveTimer = 0;
+  gameState = 'intro';
+  introPhase = 0;
+  introTimer = 0;
+  fadeAlpha = 1;
+}
+
+// ════════════════════════════════════════════
+//  UPDATE
+// ════════════════════════════════════════════
+function update(ts) {
+  const dt = Math.min((ts-lastTime)/1000, 0.1);
+  lastTime = ts;
+
+  // ── INTRO SEQUENCE ──
+  if (gameState === 'intro') {
+    introTimer += dt;
+    if (introPhase === 0) {
+      // Fade in: 1.2s
+      fadeAlpha = Math.max(0, 1 - introTimer/1.2);
+      if (introTimer > 1.2) { introPhase=1; introTimer=0; }
+    } else if (introPhase === 1) {
+      // Show title for 1.5s
+      fadeAlpha = 0;
+      if (introTimer > 1.5) { introPhase=2; introTimer=0; }
+    } else if (introPhase === 2) {
+      // Auto-sonar fires, title fades
+      if (introTimer < 0.1) sonar(player.x, player.y, true);
+      fadeAlpha = Math.min(1, introTimer/0.8) * 0; // keep clear
+      if (introTimer > 0.6) { introPhase=3; introTimer=0; gameState='playing'; fadeAlpha=0; }
+    }
+    return;
+  }
+
+  // ── WON / LOST ──
+  if (gameState === 'won') {
+    wonTimer += dt;
+    return;
+  }
+  if (gameState === 'lost') {
+    lostTimer += dt;
+    return;
+  }
+
+  // ── PLAYING ──
+
+  // Keyboard move repeat
+  if (keys['ArrowUp']||keys['w']||keys['W'])    { moveRepeat.dx=0; moveRepeat.dy=-1; }
+  else if (keys['ArrowDown']||keys['s']||keys['S'])  { moveRepeat.dx=0; moveRepeat.dy=1; }
+  else if (keys['ArrowLeft']||keys['a']||keys['A'])  { moveRepeat.dx=-1; moveRepeat.dy=0; }
+  else if (keys['ArrowRight']||keys['d']||keys['D']) { moveRepeat.dx=1; moveRepeat.dy=0; }
+  else { moveRepeat.dx=0; moveRepeat.dy=0; moveRepeat.timer=0; }
+
+  if (moveRepeat.dx||moveRepeat.dy) {
+    moveRepeat.timer += dt;
+    if (moveRepeat.timer > 0.18) { moveRepeat.timer=0; movePlayer(moveRepeat.dx,moveRepeat.dy); }
+  }
+
+  // Entity move
+  const speedMul = 1 - (1-sanity/100)*0.55;
+  const moveInterval = 1.3 * speedMul;
+  entityMoveTimer += dt;
+  if (entityMoveTimer >= moveInterval) {
+    entityMoveTimer = 0;
+    const path = bfs(entity.x, entity.y, player.x, player.y);
+    if (path.length > 0) {
+      delete revealed[`${entity.x},${entity.y}`];
+      entity.x = path[0].x;
+      entity.y = path[0].y;
+    }
+    if (entity.x===player.x && entity.y===player.y) {
+      gameState='lost'; lostTimer=0;
+      screenShake = {x:8,y:8};
+    }
+  }
+
+  // Entity shake (near player)
+  const dist = Math.hypot(player.x-entity.x, player.y-entity.y);
+  if (dist < 4) {
+    entityShakeTimer += dt;
+    const intensity = (4-dist)/4 * 4;
+    screenShake.x = (Math.random()-.5)*intensity;
+    screenShake.y = (Math.random()-.5)*intensity;
+  } else {
+    screenShake.x *= 0.85;
+    screenShake.y *= 0.85;
+  }
+
+  // Sanity decay (when entity close)
+  if (dist < 8) {
+    const rate = 1.5 + (8-dist)*0.6;
+    sanity = Math.max(0, sanity - dt*rate);
+    if (sanity <= 0) { gameState='lost'; lostTimer=0; }
+  }
+
+  // Update revealed cell alphas
+  const now = Date.now();
+  for (const key in revealed) {
+    const c = revealed[key];
+    if (c.isExit) continue; // exits stay forever
+    const elapsed = now - c.ts;
+    const progress = elapsed / c.dur;
+    if (progress >= 1) { delete revealed[key]; continue; }
+    c.alpha = c.maxAlpha * (1 - progress*progress);
+  }
+
+  // Update pulse rings
+  const RING_SPEED = CELL * 12; // pixels per second
+  pulseRings = pulseRings.filter(r => r.alpha > 0.01);
+  for (const r of pulseRings) {
+    r.r += RING_SPEED * dt;
+    r.alpha = Math.max(0, 1 - r.r / (r.maxR * 1.5));
+  }
+}
+
+// ════════════════════════════════════════════
+//  DRAW
+// ════════════════════════════════════════════
+function draw(ts) {
+  const W = canvas.width, H = canvas.height;
+
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0,0,W,H);
+
+  // Screen shake offset
+  const sx = Math.round(screenShake.x);
+  const sy = Math.round(screenShake.y);
+
+  ctx.save();
+  ctx.translate(GX+sx, GY+sy);
+
+  // ── REVEALED CELLS ──
+  ctx.save();
+  for (const key in revealed) {
+    const c = revealed[key];
+    const px = c.x*CELL + CELL*0.5;
+    const py = c.y*CELL + CELL*0.5;
+
+    if (c.isExit) {
+      // Exit: teal glow dot
+      ctx.globalAlpha = 0.9 + Math.sin(ts*0.004)*0.1;
+      ctx.fillStyle = '#00ffaa';
+      ctx.shadowColor = '#00ffaa';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(px, py, CELL*0.32, 0, Math.PI*2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    } else if (c.isEntity && !c.isFalse) {
+      // Real entity: red, distorted square
+      ctx.globalAlpha = c.alpha;
+      ctx.fillStyle = '#ff0044';
+      ctx.shadowColor = '#ff0044';
+      ctx.shadowBlur = 12;
+      const s = CELL*0.28;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(ts*0.001);
+      ctx.fillRect(-s,-s,s*2,s*2);
+      ctx.restore();
+      ctx.shadowBlur = 0;
+    } else if (c.isFalse) {
+      // False blip: dim red dot
+      ctx.globalAlpha = c.alpha * 0.6;
+      ctx.fillStyle = '#ff4400';
+      ctx.beginPath();
+      ctx.arc(px, py, CELL*0.15, 0, Math.PI*2);
+      ctx.fill();
+    } else if (c.isWall) {
+      // Wall: white square dot
+      ctx.globalAlpha = c.alpha * 0.75;
+      ctx.fillStyle = '#dddddd';
+      const s = CELL*0.14;
+      ctx.fillRect(px-s, py-s, s*2, s*2);
+    } else {
+      // Open floor: tiny dim dot
+      ctx.globalAlpha = c.alpha * 0.12;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(px, py, CELL*0.05, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+
+  // ── SONAR RINGS ──
+  const px0 = player.x*CELL + CELL*0.5;
+  const py0 = player.y*CELL + CELL*0.5;
+  for (const r of pulseRings) {
+    ctx.globalAlpha = r.alpha * 0.45;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(px0, py0, r.r, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // ── PLAYER ──
+  const playerPulse = 0.9 + Math.sin(ts*0.004)*0.1;
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = '#ffffff';
+  ctx.shadowBlur = 16 * playerPulse;
+  ctx.beginPath();
+  ctx.arc(px0, py0, CELL*0.2, 0, Math.PI*2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.restore(); // end shake transform
+
+  // ── UI (no shake) ──
+  drawUI(ts, W, H);
+
+  // ── OVERLAYS ──
+  drawOverlays(ts, W, H);
+
+  // ── INTRO / FADE ──
+  if (fadeAlpha > 0.01) {
+    ctx.fillStyle = `rgba(0,0,0,${fadeAlpha})`;
+    ctx.fillRect(0,0,W,H);
+  }
+}
+
+function drawUI(ts, W, H) {
+  // Sanity bar
+  const bw = W*0.55, bx=(W-bw)/2, by=14, bh=4;
+  const sn = sanity/100;
+  const hue = sn > 0.5 ? 120*sn : sn*240; // green → yellow → red
+  const barColor = `hsl(${hue},80%,60%)`;
+
+  ctx.fillStyle = '#111';
+  roundRect(ctx, bx, by, bw, bh, 2);
+  ctx.fill();
+  if (sn > 0) {
+    ctx.fillStyle = barColor;
+    ctx.shadowColor = barColor;
+    ctx.shadowBlur = sn < 0.3 ? 8 : 3;
+    roundRect(ctx, bx, by, bw*sn, bh, 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  // Low sanity warning
+  if (sanity < 30) {
+    const wAlpha = (1-(sanity/30)) * (0.4 + Math.sin(ts*0.008)*0.3);
+    ctx.fillStyle = `rgba(180,0,40,${wAlpha})`;
+    ctx.fillRect(0,0,W,H);
+  }
+
+  // Label
+  ctx.fillStyle = `rgba(200,200,200,${0.15 + (1-sn)*0.35})`;
+  ctx.font = `${Math.max(9,W*0.024)}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillText('SANITY', W/2, by-3);
+
+  // Entity proximity indicator (heartbeat-like dots at edges)
+  const dist = Math.hypot(player.x-entity.x, player.y-entity.y);
+  if (dist < 7) {
+    const intensity = (7-dist)/7;
+    const bpm = 60 + intensity*100;
+    const beat = Math.sin(ts*bpm*0.001*Math.PI) > 0.7;
+    if (beat) {
+      ctx.fillStyle = `rgba(255,0,68,${intensity*0.6})`;
+      ctx.fillRect(0, 0, 3, H);
+      ctx.fillRect(W-3, 0, 3, H);
+    }
+  }
+}
+
+function drawOverlays(ts, W, H) {
+  const cx = W/2, cy = H/2;
+  ctx.textAlign = 'center';
+
+  if (gameState === 'intro') {
+    if (introPhase <= 1) {
+      // Title
+      ctx.globalAlpha = Math.min(1, introTimer*2);
+      ctx.fillStyle = '#fff';
+      ctx.font = `bold ${W*0.11}px sans-serif`;
+      ctx.fillText('박 동', cx, cy);
+      ctx.font = `${W*0.04}px sans-serif`;
+      ctx.fillStyle = '#555';
+      ctx.fillText('탭하면 보인다', cx, cy+40);
+      ctx.font = `${W*0.028}px sans-serif`;
+      ctx.fillStyle = '#333';
+      ctx.fillText('빨간 것을 피하고 · 초록 것에 닿아라', cx, cy+70);
+      ctx.globalAlpha = 1;
+    }
+    return;
+  }
+
+  if (gameState === 'won') {
+    const a = Math.min(1, wonTimer*1.5);
+    ctx.fillStyle = `rgba(0,0,0,${a*0.88})`;
+    ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#00ffaa';
+    ctx.shadowColor = '#00ffaa';
+    ctx.shadowBlur = 20;
+    ctx.font = `bold ${W*0.09}px sans-serif`;
+    ctx.fillText('탈출', cx, cy-10);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#555';
+    ctx.font = `${W*0.035}px sans-serif`;
+    ctx.fillText('탭으로 다시', cx, cy+40);
+    ctx.globalAlpha = 1;
+    return;
+  }
+
+  if (gameState === 'lost') {
+    const a = Math.min(1, lostTimer*1.5);
+    ctx.fillStyle = `rgba(0,0,0,${a*0.9})`;
+    ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#ff0044';
+    ctx.shadowColor = '#ff0044';
+    ctx.shadowBlur = 20;
+    ctx.font = `bold ${W*0.082}px sans-serif`;
+    ctx.fillText('귀환 불능', cx, cy-10);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#444';
+    ctx.font = `${W*0.035}px sans-serif`;
+    ctx.fillText('탭으로 재시작', cx, cy+40);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ── Rounded rect helper ──
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x+r, y);
+  c.lineTo(x+w-r, y);
+  c.quadraticCurveTo(x+w, y, x+w, y+r);
+  c.lineTo(x+w, y+h-r);
+  c.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  c.lineTo(x+r, y+h);
+  c.quadraticCurveTo(x, y+h, x, y+h-r);
+  c.lineTo(x, y+r);
+  c.quadraticCurveTo(x, y, x+r, y);
+  c.closePath();
+}
+
+// ════════════════════════════════════════════
+//  INPUT HANDLING
+// ════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+
+  if (gameState === 'won' || gameState === 'lost') { restart(); return; }
+  if (gameState !== 'playing') return;
+
+  if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    sonar(player.x, player.y);
+  }
+
+  const mv = {'ArrowUp':[0,-1],'ArrowDown':[0,1],'ArrowLeft':[-1,0],'ArrowRight':[1,0],
+               'w':[0,-1],'s':[0,1],'a':[-1,0],'d':[1,0],
+               'W':[0,-1],'S':[0,1],'A':[-1,0],'D':[1,0]};
+  if (mv[e.key]) { e.preventDefault(); movePlayer(...mv[e.key]); }
+});
+document.addEventListener('keyup', e => { delete keys[e.key]; });
+
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  touchSt = { x:t.clientX, y:t.clientY, time:Date.now() };
+}, {passive:false});
+
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  if (!touchSt) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchSt.x;
+  const dy = t.clientY - touchSt.y;
+  const d  = Math.hypot(dx,dy);
+  const dt = Date.now() - touchSt.time;
+
+  if (gameState === 'won' || gameState === 'lost') { restart(); touchSt=null; return; }
+  if (gameState === 'intro') { touchSt=null; return; }
+
+  if (d < 16 && dt < 350) {
+    // Tap → sonar
+    sonar(player.x, player.y);
+  } else if (d > 14) {
+    // Swipe → move
+    if (Math.abs(dx) > Math.abs(dy)) movePlayer(dx>0?1:-1, 0);
+    else                              movePlayer(0, dy>0?1:-1);
+  }
+  touchSt = null;
+}, {passive:false});
+
+canvas.addEventListener('click', e => {
+  if (gameState === 'won' || gameState === 'lost') { restart(); return; }
+  if (gameState !== 'playing') return;
+  sonar(player.x, player.y);
+});
+
+// Prevent context menu on canvas
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// ════════════════════════════════════════════
+//  RESIZE & INIT
+// ════════════════════════════════════════════
+function resize() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  CELL = Math.floor(Math.min(vw/COLS, (vh-60)/ROWS));
+  CELL = Math.max(18, Math.min(CELL, 32));
+  canvas.width  = COLS * CELL;
+  canvas.height = ROWS * CELL + 40;
+  GY = 38;
+  GX = 0;
+}
+
+// ── MAIN LOOP ──
+function loop(ts) {
+  update(ts);
+  draw(ts);
+  requestAnimationFrame(loop);
+}
+
+resize();
+window.addEventListener('resize', resize);
+restart();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

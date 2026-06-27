@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사다코의 집 — 모바일 UI 컨셉</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: #111;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 100vh;
+  padding: 40px 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+  color: #fff;
+  gap: 60px;
+}
+
+/* ── PAGE TITLE ── */
+.page-title {
+  text-align: center;
+  max-width: 700px;
+}
+.page-title .eyebrow {
+  font-size: 0.7em; letter-spacing: 0.3em;
+  text-transform: uppercase; color: #444;
+  margin-bottom: 10px;
+}
+.page-title h1 { font-size: 1.8em; font-weight: 800; margin-bottom: 10px; }
+.page-title h1 em { font-style: normal; color: #a8d0e6; }
+.page-title p { color: #666; font-size: 0.85em; line-height: 1.7; }
+
+/* ── DESIGN INSIGHT BOX ── */
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  max-width: 860px;
+  width: 100%;
+}
+.insight {
+  background: #0d0d1a;
+  border-radius: 16px;
+  padding: 20px;
+  border: 1px solid #1a1a2e;
+}
+.insight-state { font-size: 0.7em; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 8px; }
+.insight-title { font-size: 1em; font-weight: 700; margin-bottom: 6px; }
+.insight-desc { font-size: 0.82em; color: #666; line-height: 1.6; }
+.state-a { color: #a8d0e6; border-color: #a8d0e622; }
+.state-b { color: #ff4444; border-color: #ff444422; }
+.state-c { color: #ffd700; border-color: #ffd70022; }
+.state-d { color: #aaaaaa; border-color: #33333388; }
+
+/* ── PHONES SECTION ── */
+.phones-section {
+  display: flex;
+  gap: 48px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* ── PHONE FRAME ── */
+.phone-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.phone-label {
+  font-size: 0.75em;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #444;
+}
+.phone {
+  width: 320px;
+  height: 640px;
+  background: #000;
+  border-radius: 44px;
+  border: 3px solid #222;
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px #333,
+    0 40px 80px rgba(0,0,0,0.8),
+    inset 0 0 60px rgba(0,0,0,0.5);
+}
+/* Phone notch */
+.phone::before {
+  content: '';
+  position: absolute;
+  top: 10px; left: 50%;
+  transform: translateX(-50%);
+  width: 100px; height: 24px;
+  background: #000;
+  border-radius: 12px;
+  z-index: 100;
+}
+
+/* ── GAME SCREEN (shared) ── */
+.game-bg {
+  position: absolute; inset: 0;
+  background: #000;
+}
+
+/* Corridor / Room tiles */
+.room {
+  position: absolute; inset: 0;
+}
+
+/* Wall textures */
+.wall-top { position: absolute; top: 0; left: 0; right: 0; height: 120px; background: #0a0a0a; }
+.wall-bot { position: absolute; bottom: 0; left: 0; right: 0; height: 140px; background: #0a0a0a; }
+.wall-left { position: absolute; top: 120px; bottom: 140px; left: 0; width: 60px; background: #0a0a0a; }
+.wall-right { position: absolute; top: 120px; bottom: 140px; right: 0; width: 60px; background: #0a0a0a; }
+
+/* Corridor perspective lines */
+.persp-left {
+  position: absolute;
+  top: 120px; left: 60px; bottom: 140px;
+  width: 1px;
+  background: linear-gradient(180deg, #1a1a1a, #1a1a1a);
+}
+.persp-right {
+  position: absolute;
+  top: 120px; right: 60px; bottom: 140px;
+  width: 1px;
+  background: linear-gradient(180deg, #1a1a1a, #1a1a1a);
+}
+
+/* Floor texture */
+.floor-line {
+  position: absolute;
+  left: 60px; right: 60px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #1a2a1a55, transparent);
+}
+
+/* ── PLAYER ── */
+.player {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  z-index: 20;
+}
+.player-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: #a8d0e6;
+  box-shadow: 0 0 12px #a8d0e6;
+}
+.player-label {
+  font-size: 0.5em;
+  color: #a8d0e688;
+  letter-spacing: 0.1em;
+}
+
+/* ── FLASHLIGHT BEAM ── */
+.flashlight-beam {
+  position: absolute;
+  left: 50%;
+  bottom: 194px;
+  transform-origin: bottom center;
+  pointer-events: none;
+  z-index: 15;
+}
+.beam-shape {
+  width: 0; height: 0;
+  border-left: 70px solid transparent;
+  border-right: 70px solid transparent;
+  border-bottom: 260px solid;
+  margin-left: -70px;
+  filter: blur(6px);
+}
+
+/* Flashlight ON version */
+.beam-on .beam-shape {
+  border-bottom-color: #ffe8aa22;
+}
+.beam-on::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: #ffe8aa;
+  box-shadow: 0 0 20px #ffe8aa, 0 0 40px #ffe8aa55;
+}
+
+/* Flashlight OFF version */
+.beam-off .beam-shape { border-bottom-color: transparent; }
+
+/* ── GHOST ── */
+.ghost {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 18;
+}
+.ghost-figure {
+  font-size: 2.2em;
+  filter: grayscale(1) brightness(0.4);
+  animation: ghostBob 3s ease-in-out infinite;
+}
+@keyframes ghostBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.ghost-hair {
+  position: absolute;
+  top: 5px;
+  display: flex; gap: 3px;
+}
+.g-hair {
+  width: 2px;
+  background: linear-gradient(180deg, #111, transparent);
+  animation: hairWave 2s ease-in-out infinite;
+}
+.g-hair:nth-child(1) { height: 50px; animation-delay: 0s; }
+.g-hair:nth-child(2) { height: 35px; animation-delay: 0.2s; }
+.g-hair:nth-child(3) { height: 60px; animation-delay: 0.4s; }
+.g-hair:nth-child(4) { height: 40px; animation-delay: 0.6s; }
+.g-hair:nth-child(5) { height: 55px; animation-delay: 0.8s; }
+@keyframes hairWave {
+  0%, 100% { transform: skewX(-4deg); }
+  50% { transform: skewX(4deg); }
+}
+
+/* ── FLASHLIGHT ON STATE ── */
+/* Ghost lit up = curse warning */
+.ghost-lit .ghost-figure {
+  filter: grayscale(0.3) brightness(0.6);
+  animation: ghostBob 3s ease-in-out infinite, ghostLitFlicker 0.15s linear infinite;
+}
+@keyframes ghostLitFlicker {
+  0%, 100% { filter: grayscale(0.3) brightness(0.6); }
+  50% { filter: grayscale(0.3) brightness(0.8); }
+}
+
+/* ── CURSE WARNING FLASH ── */
+.curse-flash {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 45%, transparent 30%, #ffffff08 100%);
+  border: 3px solid #ffffff33;
+  border-radius: 41px;
+  pointer-events: none;
+  z-index: 50;
+  animation: curseFlash 0.5s ease-out forwards;
+}
+@keyframes curseFlash {
+  0% { border-color: #ffffff99; background: rgba(255,255,255,0.08); }
+  100% { border-color: transparent; background: transparent; }
+}
+
+/* ── VIGNETTE ── */
+.vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, transparent 20%, rgba(0,0,0,0.95) 100%);
+  pointer-events: none;
+  z-index: 19;
+}
+
+/* ──────────────────────────────
+   UI OVERLAYS
+────────────────────────────── */
+
+/* TOP BAR */
+.ui-top {
+  position: absolute;
+  top: 50px; left: 0; right: 0;
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 30;
+}
+
+/* Curse meter */
+.curse-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.curse-label {
+  font-size: 0.5em;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #a8d0e666;
+}
+.curse-dots {
+  display: flex; gap: 5px;
+}
+.c-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #a8d0e644;
+  transition: all 0.3s;
+}
+.c-dot.filled {
+  background: #a8d0e6;
+  border-color: #a8d0e6;
+  box-shadow: 0 0 8px #a8d0e6;
+}
+.c-dot.danger {
+  background: #ff4444;
+  border-color: #ff4444;
+  box-shadow: 0 0 10px #ff4444;
+  animation: dotPulse 0.5s ease-in-out infinite;
+}
+@keyframes dotPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+}
+
+/* Battery */
+.battery {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.battery-label {
+  font-size: 0.5em;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #ffe8aa66;
+}
+.battery-bar {
+  width: 48px; height: 8px;
+  background: #1a1a1a;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid #333;
+  position: relative;
+}
+.battery-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s;
+}
+.battery-fill.high { background: #ffe8aa; box-shadow: 0 0 4px #ffe8aa55; }
+.battery-fill.low { background: #ff4444; box-shadow: 0 0 4px #ff444455; animation: lowBlink 1s ease-in-out infinite; }
+@keyframes lowBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+/* MINI MAP (optional) */
+.minimap {
+  position: absolute;
+  top: 100px; right: 16px;
+  width: 56px; height: 56px;
+  border-radius: 8px;
+  background: #0d0d1a;
+  border: 1px solid #1a1a2e;
+  z-index: 30;
+  overflow: hidden;
+  padding: 6px;
+}
+.minimap-room {
+  position: absolute;
+  background: #1a1a2e;
+  border-radius: 2px;
+}
+.minimap-player {
+  position: absolute;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: #a8d0e6;
+  box-shadow: 0 0 4px #a8d0e6;
+  animation: mmPulse 1s ease-in-out infinite;
+}
+@keyframes mmPulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+
+/* HEARTBEAT */
+.heartbeat-ui {
+  position: absolute;
+  bottom: 155px;
+  left: 0; right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  z-index: 30;
+}
+.hb-bpm {
+  font-size: 0.55em;
+  letter-spacing: 0.1em;
+  color: #ff444488;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hb-bpm-num {
+  font-size: 1.8em;
+  font-weight: 700;
+  color: #ff4444;
+  min-width: 40px;
+  text-align: center;
+}
+.hb-bar {
+  width: 160px; height: 3px;
+  background: #1a1a1a;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.hb-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff6666, #ff0000);
+  border-radius: 2px;
+  box-shadow: 0 0 4px #ff4444;
+}
+
+/* ECG line (small visual) */
+.ecg-wrap {
+  width: 160px; height: 24px;
+  position: relative;
+  overflow: hidden;
+}
+.ecg-line {
+  position: absolute;
+  top: 50%; left: 0;
+  width: 200%;
+  height: 1px;
+  background: #ff0000;
+}
+.ecg-spike {
+  position: absolute;
+  width: 2px;
+  background: #ff0000;
+  box-shadow: 0 0 4px #ff0000;
+  bottom: 11px;
+  transform-origin: bottom;
+  animation: ecgSpike 1s ease-out infinite;
+}
+@keyframes ecgSpike {
+  0%, 15%, 100% { height: 1px; opacity: 0; }
+  5% { height: 18px; opacity: 1; }
+  8% { height: 4px; opacity: 0.8; }
+  12% { height: 12px; opacity: 1; }
+}
+.ecg-s1 { left: 20px; animation-delay: 0s; }
+.ecg-s2 { left: 80px; animation-delay: 1s; }
+.ecg-s3 { left: 140px; animation-delay: 0.5s; }
+
+/* BOTTOM CONTROLS */
+.controls {
+  position: absolute;
+  bottom: 16px; left: 0; right: 0;
+  padding: 0 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 30;
+}
+
+/* Joystick */
+.joystick {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.04);
+  border: 1.5px solid rgba(255,255,255,0.12);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.joystick-thumb {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* Flashlight toggle */
+.flashlight-btn {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+.flashlight-btn .icon { font-size: 1.3em; }
+.flashlight-btn .btn-label { font-size: 0.45em; letter-spacing: 0.1em; }
+
+/* Flashlight ON button */
+.fl-btn-on {
+  background: rgba(255,232,170,0.15);
+  border: 1.5px solid rgba(255,232,170,0.4);
+  box-shadow: 0 0 12px rgba(255,232,170,0.2);
+}
+.fl-btn-on .btn-label { color: #ffe8aaaa; }
+
+/* Flashlight OFF button */
+.fl-btn-off {
+  background: rgba(255,255,255,0.04);
+  border: 1.5px solid rgba(255,255,255,0.1);
+}
+.fl-btn-off .btn-label { color: #ffffff44; }
+
+/* Action button (interact) */
+.action-btn {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: rgba(168,208,230,0.1);
+  border: 1.5px solid rgba(168,208,230,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1em;
+}
+
+/* ──────────────────────────────
+   SCREEN VARIANTS
+────────────────────────────── */
+
+/* ── SCREEN 1: 탐색 중 (손전등 ON, 귀신 없음) ── */
+.screen-explore .flashlight-beam { transform: rotate(0deg); }
+.screen-explore .beam-shape { border-bottom-color: #ffe8aa1a; }
+.screen-explore .beam-on::after { content: ''; }
+
+/* ── SCREEN 2: 위기 (손전등 ON, 귀신에게 조준됨) ── */
+.screen-danger .curse-flash { animation: curseFlash 2s ease-in-out infinite; }
+
+/* ── SCREEN 3: 숨기 (손전등 OFF, 귀신 가까움) ── */
+/* darker + heartbeat prominent */
+
+/* ──────────────────────────────
+   SCREEN LABELS
+────────────────────────────── */
+.state-indicator {
+  position: absolute;
+  top: 100px; left: 16px;
+  z-index: 40;
+}
+.state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.5em;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+/* Floor water effect */
+.water-floor {
+  position: absolute;
+  bottom: 140px; left: 60px; right: 60px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #0d2030aa, transparent);
+  animation: waterShimmer 3s ease-in-out infinite;
+}
+@keyframes waterShimmer {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.8; }
+}
+
+/* Object in room */
+.room-object {
+  position: absolute;
+  font-size: 1.1em;
+  filter: brightness(0.3) grayscale(0.5);
+}
+
+/* Static noise overlay */
+.static-noise {
+  position: absolute; inset: 0;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 60;
+}
+
+/* ──────────────────────────────
+   MECHANICS BREAKDOWN TABLE
+────────────────────────────── */
+.mechanics-table {
+  max-width: 700px;
+  width: 100%;
+}
+.mechanics-table h2 {
+  font-size: 1.1em; font-weight: 700;
+  margin-bottom: 20px;
+  color: #a8d0e6;
+}
+.mech-row {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  border-bottom: 1px solid #1a1a2e;
+  padding: 14px 0;
+  gap: 20px;
+}
+.mech-row:last-child { border-bottom: none; }
+.mech-col-left { }
+.mech-col-title { font-size: 0.85em; font-weight: 700; margin-bottom: 3px; }
+.mech-col-tag {
+  display: inline-block;
+  font-size: 0.6em;
+  padding: 2px 8px;
+  border-radius: 10px;
+  letter-spacing: 0.1em;
+  border: 1px solid;
+}
+.mech-col-right { font-size: 0.82em; color: #666; line-height: 1.6; }
+
+</style>
+</head>
+<body>
+
+<!-- PAGE TITLE -->
+<div class="page-title">
+  <div class="eyebrow">Game Design · Mobile UI Concept</div>
+  <h1>"<em>빛을 비추지 마</em>"<br>사다코 × 손전등 × 저주 × 심박수</h1>
+  <p>두 메커니즘이 서로를 완벽히 보완하는 구조입니다.<br>플레이어는 항상 두 가지 위험 사이에서 선택해야 합니다.</p>
+</div>
+
+<!-- DESIGN INSIGHT -->
+<div class="insight-grid">
+  <div class="insight state-a">
+    <div class="insight-state">State A — 탐색</div>
+    <div class="insight-title">🔦 ON, 👻 없음</div>
+    <div class="insight-desc">정상 탐색. 손전등으로 방을 살피며 퍼즐 단서를 찾는다. 배터리가 서서히 닳는다.</div>
+  </div>
+  <div class="insight state-b">
+    <div class="insight-state">State B — 위기</div>
+    <div class="insight-title">🔦 ON, 👻 빔 안에</div>
+    <div class="insight-desc">귀신이 빛을 받는 순간! 저주 +1. 즉시 방향을 돌려야 한다. 귀신은 잠시 멈춘다.</div>
+  </div>
+  <div class="insight state-c">
+    <div class="insight-state">State C — 숨기</div>
+    <div class="insight-title">🔦 OFF, 👻 가까움</div>
+    <div class="insight-desc">빛을 끄면 저주는 안 쌓인다. 하지만 심박수가 올라간다. 숨죽이며 귀신이 지나가길 기다린다.</div>
+  </div>
+  <div class="insight state-d">
+    <div class="insight-state">State D — 공황</div>
+    <div class="insight-title">💓 MAX, 🔦 OFF</div>
+    <div class="insight-desc">심박수가 한계에 달하면 숨막히는 소리가 난다 → 귀신이 듣는다! 진정시켜야 한다.</div>
+  </div>
+</div>
+
+<!-- PHONES ROW -->
+<div class="phones-section">
+
+  <!-- ── PHONE 1: 탐색 중 ── -->
+  <div class="phone-wrap">
+    <span class="phone-label">State A · 탐색</span>
+    <div class="phone">
+      <div class="static-noise"></div>
+
+      <!-- Background room -->
+      <div class="room">
+        <div class="wall-top"></div>
+        <div class="wall-bot"></div>
+        <div class="wall-left"></div>
+        <div class="wall-right"></div>
+        <div class="persp-left"></div>
+        <div class="persp-right"></div>
+        <div class="floor-line" style="bottom:160px;"></div>
+        <div class="water-floor"></div>
+        <div class="room-object" style="left:120px;top:260px;">🗝️</div>
+        <div class="room-object" style="right:80px;top:220px;">🚪</div>
+      </div>
+
+      <!-- Flashlight beam ON, pointing forward -->
+      <div class="flashlight-beam beam-on" style="transform: rotate(0deg);">
+        <div class="beam-shape" style="border-bottom-color:#ffe8aa1a;"></div>
+      </div>
+
+      <!-- Corridor lit area -->
+      <div style="position:absolute;left:60px;right:60px;top:120px;bottom:140px;background:radial-gradient(ellipse at 50% 80%,#ffe8aa0a 0%,transparent 70%);pointer-events:none;z-index:16;"></div>
+
+      <!-- Player -->
+      <div class="player">
+        <div class="player-dot"></div>
+      </div>
+
+      <div class="vignette"></div>
+
+      <!-- UI: Top bar -->
+      <div class="ui-top">
+        <div class="curse-meter">
+          <div class="curse-label">저주</div>
+          <div class="curse-dots">
+            <div class="c-dot filled"></div>
+            <div class="c-dot"></div>
+            <div class="c-dot"></div>
+            <div class="c-dot"></div>
+            <div class="c-dot"></div>
+          </div>
+        </div>
+        <div class="battery">
+          <div class="battery-label">배터리</div>
+          <div class="battery-bar">
+            <div class="battery-fill high" style="width:75%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Heartbeat (calm) -->
+      <div class="heartbeat-ui">
+        <div class="hb-bpm">
+          <span class="hb-bpm-num" style="color:#ff444466;font-size:1.2em;">72</span>
+          <span style="color:#ff444444;">BPM</span>
+        </div>
+        <div class="ecg-wrap" style="opacity:0.3;">
+          <div class="ecg-line"></div>
+          <div class="ecg-spike ecg-s1" style="animation-duration:1.2s;"></div>
+          <div class="ecg-spike ecg-s2" style="animation-duration:1.2s;"></div>
+        </div>
+        <div class="hb-bar">
+          <div class="hb-fill" style="width:25%;opacity:0.5;"></div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="joystick"><div class="joystick-thumb"></div></div>
+        <div class="action-btn">🔍</div>
+        <div class="flashlight-btn fl-btn-on">
+          <span class="icon">🔦</span>
+          <span class="btn-label" style="color:#ffe8aaaa;">ON</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PHONE 2: 귀신 포착 (저주!) ── -->
+  <div class="phone-wrap">
+    <span class="phone-label">State B · 위기 — 저주!</span>
+    <div class="phone">
+      <div class="static-noise"></div>
+
+      <!-- Background room -->
+      <div class="room">
+        <div class="wall-top"></div>
+        <div class="wall-bot"></div>
+        <div class="wall-left"></div>
+        <div class="wall-right"></div>
+        <div class="persp-left"></div>
+        <div class="persp-right"></div>
+        <div class="water-floor"></div>
+      </div>
+
+      <!-- Flashlight beam pointing at ghost -->
+      <div class="flashlight-beam beam-on" style="transform: rotate(0deg);">
+        <div class="beam-shape" style="border-bottom-color:#ffe8aa22;"></div>
+      </div>
+
+      <!-- Lit corridor -->
+      <div style="position:absolute;left:60px;right:60px;top:120px;bottom:140px;background:radial-gradient(ellipse at 50% 80%,#ffe8aa14 0%,transparent 70%);pointer-events:none;z-index:16;"></div>
+
+      <!-- GHOST in beam (lit up, curse triggering) -->
+      <div class="ghost" style="top:150px;z-index:18;">
+        <div class="ghost-hair">
+          <div class="g-hair" style="height:50px;animation-delay:0s;"></div>
+          <div class="g-hair" style="height:35px;animation-delay:0.2s;"></div>
+          <div class="g-hair" style="height:60px;animation-delay:0.4s;"></div>
+          <div class="g-hair" style="height:40px;animation-delay:0.6s;"></div>
+          <div class="g-hair" style="height:55px;animation-delay:0.8s;"></div>
+        </div>
+        <div class="ghost-figure ghost-lit" style="filter:grayscale(0.2) brightness(0.7) drop-shadow(0 0 8px #ffe8aa44);">👤</div>
+      </div>
+
+      <!-- Curse flash border -->
+      <div class="curse-flash" style="border-color:#ffffff66;background:rgba(255,255,255,0.04);animation:curseFlash 1s ease-in-out infinite;"></div>
+
+      <!-- CURSE +1 floating text -->
+      <div style="position:absolute;top:210px;left:50%;transform:translateX(-50%);z-index:60;font-size:0.75em;color:#fff;font-weight:700;letter-spacing:0.1em;text-shadow:0 0 10px #fff;animation:floatUp 1s ease-out infinite;">저주 +1 !</div>
+      <style>@keyframes floatUp { 0%{transform:translateX(-50%) translateY(0);opacity:1;}100%{transform:translateX(-50%) translateY(-30px);opacity:0;} }</style>
+
+      <div class="vignette"></div>
+
+      <!-- UI: Top bar (curse 2 filled!) -->
+      <div class="ui-top">
+        <div class="curse-meter">
+          <div class="curse-label">저주</div>
+          <div class="curse-dots">
+            <div class="c-dot filled"></div>
+            <div class="c-dot filled danger"></div>
+            <div class="c-dot"></div>
+            <div class="c-dot"></div>
+            <div class="c-dot"></div>
+          </div>
+        </div>
+        <div class="battery">
+          <div class="battery-label">배터리</div>
+          <div class="battery-bar">
+            <div class="battery-fill high" style="width:68%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Heartbeat (moderate) -->
+      <div class="heartbeat-ui">
+        <div class="hb-bpm">
+          <span class="hb-bpm-num" style="font-size:1.6em;">108</span>
+          <span style="color:#ff444488;">BPM</span>
+        </div>
+        <div class="ecg-wrap" style="opacity:0.7;">
+          <div class="ecg-line"></div>
+          <div class="ecg-spike ecg-s1" style="animation-duration:0.8s;"></div>
+          <div class="ecg-spike ecg-s2" style="animation-duration:0.8s;animation-delay:0.4s;"></div>
+          <div class="ecg-spike ecg-s3" style="animation-duration:0.8s;animation-delay:0.2s;"></div>
+        </div>
+        <div class="hb-bar">
+          <div class="hb-fill" style="width:55%;"></div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="joystick"><div class="joystick-thumb" style="transform:translate(4px,-6px);"></div></div>
+        <div class="action-btn" style="opacity:0.3;">🔍</div>
+        <div class="flashlight-btn fl-btn-on" style="animation:btnPanic 0.5s ease-in-out infinite;">
+          <span class="icon">🔦</span>
+          <span class="btn-label" style="color:#ff444488;">끄기!</span>
+        </div>
+      </div>
+      <style>@keyframes btnPanic { 0%,100%{box-shadow:none;} 50%{box-shadow:0 0 16px #ff4444;border-color:#ff444488;} }</style>
+    </div>
+  </div>
+
+  <!-- ── PHONE 3: 숨기 (손전등 OFF, 심박수 MAX) ── -->
+  <div class="phone-wrap">
+    <span class="phone-label">State C/D · 완전 어둠 — 귀신 가까이</span>
+    <div class="phone" style="background:#000;">
+      <div class="static-noise"></div>
+
+      <!-- Near-total darkness, faint shapes -->
+      <div class="room" style="opacity:0.08;">
+        <div class="wall-top"></div>
+        <div class="wall-bot"></div>
+        <div class="wall-left"></div>
+        <div class="wall-right"></div>
+        <div class="persp-left"></div>
+        <div class="persp-right"></div>
+      </div>
+
+      <!-- Ghost barely visible in dark -->
+      <div class="ghost" style="top:155px;z-index:18;opacity:0.15;">
+        <div class="ghost-hair">
+          <div class="g-hair" style="height:50px;background:linear-gradient(180deg,#222,transparent);"></div>
+          <div class="g-hair" style="height:35px;background:linear-gradient(180deg,#222,transparent);"></div>
+          <div class="g-hair" style="height:60px;background:linear-gradient(180deg,#222,transparent);"></div>
+          <div class="g-hair" style="height:40px;background:linear-gradient(180deg,#222,transparent);"></div>
+          <div class="g-hair" style="height:55px;background:linear-gradient(180deg,#222,transparent);"></div>
+        </div>
+        <div style="font-size:2.2em;filter:grayscale(1) brightness(0.15);">👤</div>
+      </div>
+
+      <!-- Pulsing heartbeat glow (red halo around screen edge) -->
+      <div style="position:absolute;inset:0;border:4px solid #ff0000;border-radius:41px;animation:redPulse 0.6s ease-in-out infinite;z-index:55;pointer-events:none;"></div>
+      <style>@keyframes redPulse { 0%,100%{border-color:#ff000022;box-shadow:inset 0 0 40px #ff000022;} 50%{border-color:#ff000088;box-shadow:inset 0 0 80px #ff000033;} }</style>
+
+      <!-- Player (barely visible dot) -->
+      <div class="player" style="opacity:0.5;">
+        <div class="player-dot" style="box-shadow:0 0 6px #a8d0e6;"></div>
+      </div>
+
+      <div class="vignette" style="background:radial-gradient(ellipse at 50% 50%,transparent 5%,rgba(0,0,0,0.98) 100%);"></div>
+
+      <!-- UI: Top bar -->
+      <div class="ui-top">
+        <div class="curse-meter">
+          <div class="curse-label">저주</div>
+          <div class="curse-dots">
+            <div class="c-dot filled"></div>
+            <div class="c-dot filled"></div>
+            <div class="c-dot filled"></div>
+            <div class="c-dot"></div>
+            <div class="c-dot"></div>
+          </div>
+        </div>
+        <div class="battery">
+          <div class="battery-label">배터리</div>
+          <div class="battery-bar">
+            <div class="battery-fill high" style="width:65%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Heartbeat (CRITICAL) -->
+      <div class="heartbeat-ui" style="bottom:150px;">
+        <div style="font-size:0.55em;color:#ff4444;letter-spacing:0.1em;animation:warnText 0.6s ease-in-out infinite;">⚠ 심박수 위험</div>
+        <div class="hb-bpm">
+          <span class="hb-bpm-num" style="font-size:2em;animation:bpmPanic 0.6s ease-in-out infinite;">158</span>
+          <span style="color:#ff4444cc;">BPM</span>
+        </div>
+        <div class="ecg-wrap" style="opacity:1;">
+          <div class="ecg-line" style="background:#ff0000;box-shadow:0 0 4px #ff0000;"></div>
+          <div class="ecg-spike ecg-s1" style="animation-duration:0.6s;height:20px;background:#ff0000;box-shadow:0 0 6px #ff0000;"></div>
+          <div class="ecg-spike ecg-s2" style="animation-duration:0.6s;animation-delay:0.3s;"></div>
+          <div class="ecg-spike ecg-s3" style="animation-duration:0.6s;animation-delay:0.1s;"></div>
+        </div>
+        <div class="hb-bar">
+          <div class="hb-fill" style="width:92%;animation:fillPanic 0.6s ease-in-out infinite;"></div>
+        </div>
+        <style>
+          @keyframes bpmPanic { 0%,100%{transform:scale(1);} 50%{transform:scale(1.1);} }
+          @keyframes fillPanic { 0%,100%{width:90%;} 50%{width:95%;} }
+          @keyframes warnText { 0%,100%{opacity:0.6;} 50%{opacity:1;} }
+        </style>
+        <!-- WARNING: about to make noise -->
+        <div style="font-size:0.5em;color:#ff444466;letter-spacing:0.05em;text-align:center;padding:0 20px;margin-top:4px;">
+          움직이지 마세요. 숨을 참으세요.
+        </div>
+      </div>
+
+      <!-- Controls (OFF state) -->
+      <div class="controls">
+        <div class="joystick" style="opacity:0.4;"><div class="joystick-thumb"></div></div>
+        <div class="action-btn" style="opacity:0.2;">🔍</div>
+        <div class="flashlight-btn fl-btn-off" style="opacity:0.7;">
+          <span class="icon" style="opacity:0.4;">🔦</span>
+          <span class="btn-label" style="color:#ffffff33;">OFF</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MECHANICS BREAKDOWN -->
+<div class="mechanics-table">
+  <h2>핵심 규칙 요약</h2>
+  <div class="mech-row">
+    <div class="mech-col-left">
+      <div class="mech-col-title">🔦 손전등 조작</div>
+      <span class="mech-col-tag" style="color:#ffe8aa;border-color:#ffe8aa44;">드래그/스와이프</span>
+    </div>
+    <div class="mech-col-right">화면 오른쪽 절반을 드래그하면 손전등 방향이 회전. 버튼 탭으로 ON/OFF 전환. 배터리 제한 있음.</div>
+  </div>
+  <div class="mech-row">
+    <div class="mech-col-left">
+      <div class="mech-col-title">👻 귀신과 저주</div>
+      <span class="mech-col-tag" style="color:#a8d0e6;border-color:#a8d0e644;">저주 5 = 게임오버</span>
+    </div>
+    <div class="mech-col-right">귀신이 손전등 빔에 닿으면 저주 +1. 귀신은 어둠 속에서는 천천히 움직임. 빛을 받으면 잠시 멈춤 — 하지만 저주가 쌓임.</div>
+  </div>
+  <div class="mech-row">
+    <div class="mech-col-left">
+      <div class="mech-col-title">💓 심박수 시스템</div>
+      <span class="mech-col-tag" style="color:#ff4444;border-color:#ff444444;">거리 감지</span>
+    </div>
+    <div class="mech-col-right">귀신이 가까울수록 BPM 상승. 손전등 OFF 상태에서 유일한 귀신 감지 수단. 최대치 도달 시 숨막힌 소리 → 귀신이 들음.</div>
+  </div>
+  <div class="mech-row">
+    <div class="mech-col-left">
+      <div class="mech-col-title">🧩 퍼즐 &amp; 목표</div>
+      <span class="mech-col-tag" style="color:#aaa;border-color:#aaa44;">탈출</span>
+    </div>
+    <div class="mech-col-right">방 곳곳에 열쇠·메모·스위치가 있음. 수집해서 출구를 열고 탈출. 매 판 맵 랜덤 생성. 귀신 등장 위치도 랜덤.</div>
+  </div>
+  <div class="mech-row">
+    <div class="mech-col-left">
+      <div class="mech-col-title">📱 모바일 컨트롤</div>
+      <span class="mech-col-tag" style="color:#888;border-color:#88844;">터치 최적화</span>
+    </div>
+    <div class="mech-col-right">왼쪽 엄지: 이동 조이스틱. 오른쪽 엄지: 손전등 조준 드래그. 오른쪽 하단 버튼: 손전등 ON/OFF. 한 손 플레이 가능.</div>
+  </div>
+</div>
+
+</body>
+</html>

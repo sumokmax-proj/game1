@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C·D 확장 + 새 방향 2종</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: #060609;
+  color: #e0e0e0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+}
+
+/* ─── HEADER ─── */
+.header {
+  max-width: 900px; margin: 0 auto;
+  padding: 64px 28px 48px;
+}
+.eyebrow { font-size: 0.7em; letter-spacing: 0.3em; color: #333; text-transform: uppercase; margin-bottom: 14px; }
+.header h1 { font-size: clamp(1.8em,5vw,2.8em); font-weight: 800; margin-bottom: 16px; line-height: 1.1; }
+.header p { color: #555; font-size: 0.9em; line-height: 1.7; }
+
+/* ─── TENSION TABLE ─── */
+.tension {
+  max-width: 900px; margin: 0 auto 64px;
+  padding: 0 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+@media (max-width:600px) { .tension { grid-template-columns: 1fr; } }
+.t-card {
+  border-radius: 16px; padding: 24px;
+  border: 1px solid;
+}
+.t-title { font-size: 1.1em; font-weight: 700; margin-bottom: 6px; }
+.t-good { font-size: 0.82em; margin-bottom: 4px; }
+.t-bad { font-size: 0.82em; }
+
+/* ─── SECTION ─── */
+.section { max-width: 1300px; margin: 0 auto; padding: 0 24px 80px; }
+.section-head { padding: 48px 0 28px; border-top: 1px solid #111122; }
+.section-label { font-size: 0.68em; letter-spacing: 0.3em; text-transform: uppercase; color: #333; margin-bottom: 6px; }
+.section-title { font-size: 1.4em; font-weight: 700; }
+
+/* ─── CONCEPT CARD ─── */
+.ccard {
+  background: #0d0d1a;
+  border-radius: 20px; overflow: hidden;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  border: 1px solid #1a1a2e;
+  margin-bottom: 4px;
+  transition: transform 0.3s;
+}
+.ccard:hover { transform: translateY(-3px); }
+@media (max-width:700px) { .ccard { grid-template-columns: 1fr; } }
+
+/* mock screen */
+.cmock { width: 260px; min-height: 380px; position: relative; overflow: hidden; flex-shrink: 0; }
+@media (max-width:700px) { .cmock { width: 100%; height: 240px; min-height: unset; } }
+
+/* info */
+.cinfo {
+  padding: 32px 28px;
+  display: flex; flex-direction: column; gap: 14px;
+  justify-content: center;
+}
+.cbadge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px; border-radius: 20px;
+  font-size: 0.68em; letter-spacing: 0.12em; text-transform: uppercase;
+  border: 1px solid; width: fit-content;
+}
+.ctitle { font-size: 2em; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+.ctitle-en { font-size: 0.75em; margin-top: 4px; opacity: 0.4; }
+.chook { font-size: 0.92em; font-weight: 600; line-height: 1.5; }
+.cdesc { font-size: 0.82em; color: #666; line-height: 1.7; }
+.ctwist {
+  padding: 12px 14px; border-radius: 10px;
+  font-size: 0.8em; line-height: 1.6;
+}
+.ctwist .tl { font-weight: 700; margin-bottom: 4px; font-size: 0.9em; }
+.cfeatures { display: flex; flex-direction: column; gap: 4px; }
+.cfeatures span {
+  font-size: 0.76em; color: #555;
+  padding-left: 14px; position: relative;
+}
+.cfeatures span::before { content: '→'; position: absolute; left: 0; color: #333; }
+
+/* ─── SONAR RINGS (shared) ─── */
+.ring {
+  position: absolute; border-radius: 50%;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  animation: rExp 3s ease-out infinite;
+}
+@keyframes rExp {
+  0% { width:0; height:0; margin-left:0; margin-top:0; opacity:0.9; }
+  100% { width:600px; height:600px; margin-left:-300px; margin-top:-300px; opacity:0; }
+}
+.blip {
+  position: absolute; border-radius: 50%;
+  opacity: 0; animation: bRev 3s ease-out infinite;
+}
+@keyframes bRev { 0%,100%{opacity:0;} 10%,22%{opacity:1;} 30%{opacity:0;} }
+.pdot {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%,-50%);
+  border-radius: 50%; z-index: 20;
+  animation: pPulse 2s ease-in-out infinite;
+}
+@keyframes pPulse { 0%,100%{transform:translate(-50%,-50%) scale(1);} 50%{transform:translate(-50%,-50%) scale(1.3);} }
+.mvignette {
+  position: absolute; inset:0;
+  background: radial-gradient(ellipse at 50% 50%, transparent 25%, rgba(0,0,0,0.85) 100%);
+  pointer-events:none; z-index:10;
+}
+.muitop {
+  position:absolute; top:14px; left:14px; right:14px;
+  display:flex; justify-content:space-between; align-items:center; z-index:30;
+}
+.sbar { }
+.slbl { font-size:0.42em; letter-spacing:0.2em; text-transform:uppercase; margin-bottom:3px; }
+.strack { width:56px; height:3px; background:#111; border-radius:2px; overflow:hidden; }
+.sfill { height:100%; border-radius:2px; }
+.tapinfo {
+  position:absolute; bottom:14px; left:0; right:0;
+  text-align:center; font-size:0.48em; letter-spacing:0.15em; text-transform:uppercase;
+  animation: tiBlink 2s ease-in-out infinite;
+}
+@keyframes tiBlink { 0%,100%{opacity:0.3;} 50%{opacity:0.8;} }
+
+/* ════════════════════════
+   CONCEPT C2: 잔광 (Afterglow)
+════════════════════════ */
+.mock-c2 { background: #050200; }
+.c2-amber { position:absolute; inset:0; background: radial-gradient(ellipse at 50% 30%, #3a1a0011 0%, transparent 70%); }
+/* Building silhouettes */
+.c2-bld {
+  position:absolute; bottom:0;
+  background: #0a0800;
+  border-top: 1px solid #1a1200;
+}
+/* Emergency light dots */
+.c2-elight {
+  position:absolute; width:3px; height:3px; border-radius:50%;
+  animation: elightBlink 4s ease-in-out infinite;
+}
+@keyframes elightBlink { 0%,90%,100%{opacity:0.3;} 5%,85%{opacity:0.8;} }
+/* Story fragment revealed */
+.c2-fragment {
+  position:absolute; font-size:0.55em; letter-spacing:0.05em;
+  opacity:0; animation: fragReveal 4s ease-out infinite;
+  white-space:nowrap;
+}
+@keyframes fragReveal { 0%,100%{opacity:0;} 10%,25%{opacity:0.7;} 35%{opacity:0;} }
+/* Former-human figures */
+.c2-figure {
+  position:absolute; opacity:0;
+  animation: figReveal 4s ease-out infinite;
+  filter: grayscale(1) brightness(0.4) sepia(0.5) hue-rotate(15deg);
+}
+@keyframes figReveal { 0%,100%{opacity:0;} 10%,22%{opacity:0.9;} 28%{opacity:0;} }
+
+/* ════════════════════════
+   CONCEPT D2: 박동 (Pulse) — Tutorial-solved
+════════════════════════ */
+.mock-d2 { background: #000; }
+/* Maze walls — minimal geometric */
+.d2-wall {
+  position:absolute; background:#ffffff22;
+  opacity:0; animation: bRev 3s ease-out infinite;
+}
+/* Entity: formless distortion */
+.d2-entity {
+  position:absolute; opacity:0;
+  animation: d2ent 3s ease-out infinite;
+}
+@keyframes d2ent {
+  0%,100%{opacity:0; transform:translate(-50%,-50%) scale(0.8);}
+  10%,22%{opacity:1; transform:translate(-50%,-50%) scale(1);}
+  28%{opacity:0;}
+}
+/* False blip */
+.d2-false {
+  position:absolute; width:5px; height:5px; border-radius:50%; background:#ff3366;
+  opacity:0; animation: bRev 3s ease-out infinite;
+}
+/* Tutorial indicator */
+.d2-tutorial {
+  position:absolute; bottom:60px; left:0; right:0;
+  text-align:center; z-index:25;
+}
+.d2-tapwave {
+  width:40px; height:40px; border-radius:50%;
+  border: 1.5px solid rgba(255,255,255,0.4);
+  margin: 0 auto;
+  animation: tapWave 1.5s ease-out infinite;
+}
+@keyframes tapWave {
+  0%{transform:scale(0.3);opacity:1;}
+  100%{transform:scale(1.5);opacity:0;}
+}
+
+/* ════════════════════════
+   CONCEPT E: 반향 (Echo — Subway)
+════════════════════════ */
+.mock-e { background: #040404; }
+/* Tunnel perspective */
+.e-tunnel { position:absolute; inset:0; }
+.e-rail {
+  position:absolute; bottom:30%; height:1px;
+  background: linear-gradient(90deg, transparent, #2a2a2a, transparent);
+}
+.e-wall-l { position:absolute; left:15%; top:0; bottom:0; width:1px; background:linear-gradient(180deg,transparent,#1a1a1a,transparent); }
+.e-wall-r { position:absolute; right:15%; top:0; bottom:0; width:1px; background:linear-gradient(180deg,transparent,#1a1a1a,transparent); }
+.e-ceiling { position:absolute; top:20%; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,#1a1a1a22,transparent); }
+.e-floor { position:absolute; bottom:25%; left:15%; right:15%; height:1px; background:linear-gradient(90deg,transparent,#1a1a1a44,transparent); }
+/* Tunnel things */
+.e-thing {
+  position:absolute; opacity:0;
+  animation: bRev 3.5s ease-out infinite;
+  filter: brightness(0.3) saturate(0);
+}
+/* Exit sign */
+.e-exit {
+  position:absolute; top:30%; right:20%;
+  opacity:0; animation: bRev 3.5s ease-out infinite; animation-delay:0.4s;
+  font-size:0.7em;
+}
+/* Shout ripple */
+.e-shout-ring {
+  position:absolute; border-radius:0;
+  left:50%; top:50%; transform:translate(-50%,-50%);
+  animation: shoutOut 3.5s ease-out infinite;
+  border:1px solid;
+}
+@keyframes shoutOut {
+  0%{width:0;height:0;margin-left:0;margin-top:0;opacity:0.9;}
+  100%{width:400px;height:200px;margin-left:-200px;margin-top:-100px;opacity:0;}
+}
+
+/* ════════════════════════
+   CONCEPT F: 이웃 (Neighbors — Apartment)
+════════════════════════ */
+.mock-f { background: #020200; }
+/* Apartment grid (window lights) */
+.f-apt {
+  position:absolute; border-radius:1px;
+  transition: background 2s;
+}
+.f-apt.warm { animation: aptWarm 6s ease-in-out infinite; }
+.f-apt.cold { animation: aptCold 6s ease-in-out infinite; }
+@keyframes aptWarm {
+  0%,100%{background:#2a1a0033;box-shadow:inset 0 0 0 transparent;}
+  50%{background:#3a2a0044;box-shadow:inset 0 0 4px #ff990022;}
+}
+@keyframes aptCold {
+  0%,100%{background:#0a0a1533;box-shadow:none;}
+  50%{background:#1a1a3044;box-shadow:inset 0 0 4px #0044ff22;}
+}
+/* Wrong shadow */
+.f-shadow {
+  position:absolute; opacity:0;
+  animation: shadowReveal 4s ease-out infinite;
+  filter:blur(1px);
+}
+@keyframes shadowReveal {
+  0%,100%{opacity:0;}
+  10%,22%{opacity:0.6;}
+  28%{opacity:0;}
+}
+/* Knock ripple (square, since walls) */
+.f-knock {
+  position:absolute; left:50%; top:50%;
+  transform:translate(-50%,-50%);
+  border:1px solid;
+  animation: knockOut 4s ease-out infinite;
+}
+@keyframes knockOut {
+  0%{width:0;height:0;margin-left:0;margin-top:0;opacity:0.9;border-radius:4px;}
+  100%{width:400px;height:500px;margin-left:-200px;margin-top:-250px;opacity:0;border-radius:4px;}
+}
+
+/* ─── DESIGN MATRIX ─── */
+.matrix-wrap {
+  max-width: 900px; margin: 0 auto; padding: 60px 28px 80px;
+  border-top: 1px solid #111122;
+}
+.matrix-wrap h2 { font-size: 1.1em; font-weight: 700; margin-bottom: 28px; color: #888; }
+.matrix {
+  display: grid;
+  grid-template-columns: 1fr repeat(4, 80px);
+  gap: 1px;
+  background: #111122;
+  border-radius: 12px; overflow: hidden;
+}
+@media (max-width:600px) { .matrix { grid-template-columns: 1fr repeat(4, 60px); } }
+.m-cell {
+  background: #0d0d1a;
+  padding: 12px 14px;
+  font-size: 0.78em;
+}
+.m-head {
+  background: #0a0a14;
+  padding: 8px 14px;
+  font-size: 0.65em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #444;
+  text-align: center;
+}
+.m-label { color: #888; font-weight: 600; }
+.m-score {
+  text-align: center;
+  display: flex; align-items: center; justify-content: center;
+}
+.dots { display:flex; gap:2px; justify-content:center; }
+.dot { width:6px; height:6px; border-radius:50%; background:#333; }
+.dot.on { background:#888; }
+.dot.bright { background: #fff; box-shadow:0 0 4px currentColor; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="eyebrow">Concept Refinement · Round 2</div>
+  <h1>C의 친숙함 + D의 독창성<br>= 두 문제를 동시에 푸는 방향</h1>
+  <p>
+    C는 진입장벽이 낮지만 뻔해질 수 있다 →
+    <strong style="color:#ffcc44;">에스컬레이팅 미스터리로 해결</strong><br>
+    D는 독창적이지만 튜토리얼 없이 이해되지 않는다 →
+    <strong style="color:#a855f7;">0.5초 만에 가르치는 구조로 해결</strong>
+  </p>
+</div>
+
+<!-- TENSION TABLE -->
+<div class="tension">
+  <div class="t-card" style="border-color:#ffcc4422;background:#0d0a00;">
+    <div class="t-title" style="color:#ffcc44;">C — 빈 도시 / 잔광</div>
+    <div class="t-good" style="color:#888;">✅ 즉시 이해됨. "나는 전설이다" 느낌 친숙.</div>
+    <div class="t-bad" style="color:#555;">⚠️ 컨셉이 명확해서 — 예측 가능. 오래 재밌으려면 추가 레이어 필요.</div>
+    <div class="t-bad" style="color:#44aa88;margin-top:8px;">→ 해결: 소나가 <strong>이야기 파편</strong>을 드러낸다. 무슨 일이 있었는지 알아가는 재미.</div>
+  </div>
+  <div class="t-card" style="border-color:#a855f722;background:#05000d;">
+    <div class="t-title" style="color:#a855f7;">D — 박동 / 백룸 스타일</div>
+    <div class="t-good" style="color:#888;">✅ SCP·백룸 감성. "이게 뭐지?" 질문을 이끌어낸다.</div>
+    <div class="t-bad" style="color:#555;">⚠️ 추상적이라 플레이어가 10초 안에 포기할 수 있음.</div>
+    <div class="t-bad" style="color:#44aa88;margin-top:8px;">→ 해결: <strong>첫 3초에 모든 규칙을 행동으로 가르친다</strong>. 텍스트 0줄.</div>
+  </div>
+</div>
+
+<!-- SECTION: C 확장 -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-label">C 확장</div>
+    <div class="section-title">잔광 — "에스컬레이팅 미스터리"로 뻔함 해결</div>
+  </div>
+
+  <div class="ccard" style="border-color:#ffcc4422;">
+    <div class="cmock mock-c2">
+      <!-- Amber atmosphere -->
+      <div class="c2-amber"></div>
+      <!-- Building silhouettes -->
+      <div class="c2-bld" style="left:0;right:60%;height:120px;"></div>
+      <div class="c2-bld" style="left:50%;right:0;height:90px;"></div>
+      <div class="c2-bld" style="left:25%;right:40%;height:140px;"></div>
+      <!-- Emergency lights on buildings -->
+      <div class="c2-elight" style="left:10%;bottom:125px;background:#ff6600;animation-delay:0s;"></div>
+      <div class="c2-elight" style="left:8%;bottom:140px;background:#ff4400;animation-delay:1.5s;"></div>
+      <div class="c2-elight" style="right:25%;bottom:95px;background:#ff6600;animation-delay:0.8s;"></div>
+      <!-- Sonar rings -->
+      <div class="ring" style="border:1px solid #ffaa0088;animation-duration:4s;"></div>
+      <div class="ring" style="border:1px solid #ffaa0044;animation-delay:0.5s;animation-duration:4s;"></div>
+      <div class="ring" style="border:1px solid #ffaa0022;animation-delay:1s;animation-duration:4s;"></div>
+      <!-- Story fragments revealed -->
+      <div class="c2-fragment" style="left:10%;top:30%;color:#ffaa0066;animation-delay:0.2s;">"3일째 신호 없음"</div>
+      <div class="c2-fragment" style="left:15%;top:55%;color:#ffaa0044;animation-delay:1.2s;font-size:0.5em;">'지하로 가라'</div>
+      <!-- Former humans revealed -->
+      <div class="c2-figure" style="left:20%;bottom:150px;animation-delay:0.1s;">🧍</div>
+      <div class="c2-figure" style="right:25%;bottom:100px;animation-delay:0.3s;font-size:0.9em;">🧍</div>
+      <div class="c2-figure" style="left:55%;bottom:145px;animation-delay:0.5s;font-size:1.1em;">🧍</div>
+      <!-- Exit -->
+      <div class="blip" style="right:20%;top:35%;width:8px;height:8px;background:#ffcc44;box-shadow:0 0 8px #ffcc44;animation-delay:0.5s;animation-duration:4s;"></div>
+      <!-- Player -->
+      <div class="pdot" style="width:8px;height:8px;background:#ffcc44;box-shadow:0 0 10px #ffcc44;"></div>
+      <div class="mvignette"></div>
+      <div class="muitop">
+        <div class="sbar">
+          <div class="slbl" style="color:#ffaa0066;">SANITY</div>
+          <div class="strack"><div class="sfill" style="width:78%;background:#ffcc44;box-shadow:0 0 4px #ffcc4455;"></div></div>
+        </div>
+        <div style="font-size:0.45em;color:#ffaa0033;">DAY 3 · 02:17</div>
+      </div>
+      <div class="tapinfo" style="color:#ffaa0044;">탭 → 소나</div>
+    </div>
+
+    <div class="cinfo" style="background:#090700;">
+      <div class="cbadge" style="color:#ffcc44;border-color:#ffcc4433;background:#ffcc440d;">C2 · 어반 호러 확장</div>
+      <div>
+        <div class="ctitle" style="color:#ffcc44;">잔광</div>
+        <div class="ctitle-en">Afterglow</div>
+      </div>
+      <div class="chook" style="color:#ffe088;">빈 도시가 아니다. 무언가로 가득 찬 도시다.</div>
+      <div class="cdesc">
+        서울. 사건 발생 72시간 후. 전환자(전환된 사람들)가 거리를 채운다.<br>
+        소나를 보내면 건물, 사람 형태들, 그리고 <strong style="color:#ffcc44;">이야기 파편</strong>이 드러난다.
+        벽에 긁힌 메모, 뒤집힌 차 안의 신문, 상점 간판의 날짜.<br>
+        집으로 가려는 게 목표인데 — 집이 어디인지 기억이 나지 않는다.
+      </div>
+      <div class="ctwist" style="background:#ffcc440d;border-left:2px solid #ffcc4433;">
+        <div class="tl" style="color:#ffcc44;">뻔함 해결 — 에스컬레이팅 미스터리</div>
+        소나로 이야기 파편을 수집할수록 사건의 전말이 밝혀진다.<br>
+        전환자들의 행동 패턴이 다 다르다 (군집형 / 청각형 / 시각형).<br>
+        후반부: 내가 전환 중인지도 모른다 — Sanity가 곧 전환 게이지.
+      </div>
+      <div class="cfeatures">
+        <span>이야기 수집: 소나 반응으로 드러나는 메시지/물건</span>
+        <span>적 다양성: 소리반응형 / 빛반응형 / 무작위형 3종</span>
+        <span>Sanity = 전환 게이지. 0%이면 플레이어가 전환자가 됨</span>
+        <span>진짜 목표: 집? 아니면 사건의 원인 찾기?</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: D 확장 -->
+<div class="section" style="padding-top:0;">
+  <div class="section-head">
+    <div class="section-label">D 확장</div>
+    <div class="section-title">박동 — "0초 튜토리얼" 구조로 직관성 해결</div>
+  </div>
+
+  <div class="ccard" style="border-color:#a855f722;">
+    <div class="cmock mock-d2">
+      <!-- Geometric walls -->
+      <div class="d2-wall" style="left:10%;top:20%;width:50px;height:3px;animation-delay:0.05s;"></div>
+      <div class="d2-wall" style="left:10%;top:20%;width:3px;height:40px;animation-delay:0.07s;"></div>
+      <div class="d2-wall" style="right:12%;top:30%;width:40px;height:3px;animation-delay:0.09s;"></div>
+      <div class="d2-wall" style="right:12%;top:30%;width:3px;height:50px;animation-delay:0.11s;"></div>
+      <div class="d2-wall" style="left:28%;bottom:32%;width:70px;height:3px;animation-delay:0.06s;"></div>
+      <div class="d2-wall" style="left:28%;bottom:32%;width:3px;height:25px;animation-delay:0.08s;"></div>
+      <!-- Exit: teal blip (lingers) -->
+      <div class="blip" style="right:18%;top:22%;width:10px;height:10px;background:#00ffaa;box-shadow:0 0 10px #00ffaa;animation-delay:0.3s;"></div>
+      <!-- Entity -->
+      <div class="d2-entity" style="left:30%;top:35%;">
+        <div style="width:36px;height:36px;background:radial-gradient(circle,#ff336633 0%,transparent 70%);border:1px solid #ff336644;border-radius:4px;animation:entWarp 3s ease-in-out infinite;"></div>
+        <style>@keyframes entWarp{0%,100%{transform:scale(1) rotate(0deg);}50%{transform:scale(1.1) rotate(90deg);}}</style>
+      </div>
+      <!-- False blips (low sanity) -->
+      <div class="d2-false" style="left:60%;top:42%;animation-delay:0.5s;"></div>
+      <div class="d2-false" style="left:22%;top:62%;animation-delay:1.4s;"></div>
+      <!-- Rings -->
+      <div class="ring" style="border:1px solid #a855f788;animation-duration:2.5s;"></div>
+      <div class="ring" style="border:1px solid #a855f744;animation-delay:0.35s;animation-duration:2.5s;"></div>
+      <!-- Player -->
+      <div class="pdot" style="width:8px;height:8px;background:#e879f9;box-shadow:0 0 10px #a855f7;"></div>
+      <!-- Tutorial tap wave -->
+      <div class="d2-tutorial">
+        <div class="d2-tapwave" style="border-color:rgba(168,85,247,0.5);"></div>
+      </div>
+      <div class="mvignette"></div>
+      <div class="muitop">
+        <div class="sbar">
+          <div class="slbl" style="color:#a855f766;">SANITY</div>
+          <div class="strack"><div class="sfill" style="width:40%;background:linear-gradient(90deg,#ff0080,#a855f7);"></div></div>
+        </div>
+      </div>
+      <div class="tapinfo" style="color:#a855f744;">탭</div>
+    </div>
+
+    <div class="cinfo" style="background:#030008;">
+      <div class="cbadge" style="color:#a855f7;border-color:#a855f733;background:#a855f70d;">D2 · 추상 공포 확장</div>
+      <div>
+        <div class="ctitle" style="color:#c084fc;">박동</div>
+        <div class="ctitle-en">Pulse — Decoded</div>
+      </div>
+      <div class="chook" style="color:#d8b4fe;">배경 설명 0줄. 첫 3초에 모든 규칙을 체험으로 가르친다.</div>
+      <div class="cdesc">
+        플레이어는 어둠 속에서 시작한다. 가만히 있으면 중앙에서 펄스가 주기적으로 방사된다 — 이걸로 기본 규칙을 자동으로 배운다.<br>
+        첫 레벨은 3×3 공간, 출구 하나, 존재 하나. 5초면 룰 파악 완료.<br>
+        이후 공간이 넓어지고, 미로가 복잡해지고, Sanity가 낮아지면서 진짜 공포가 시작된다.
+      </div>
+      <div class="ctwist" style="background:#a855f70d;border-left:2px solid #a855f733;">
+        <div class="tl" style="color:#a855f7;">직관성 해결 — "행동으로 배우기" 3단계</div>
+        1단계 (0~5초): 자동 펄스 → "탭하면 보인다"를 체험<br>
+        2단계 (5~15초): 빨간 점이 다가온다 → "도망쳐야 한다" 체험<br>
+        3단계 (15~30초): 초록 점을 발견 → "저게 목표" 체험<br>
+        → 텍스트 0줄로 완전 이해
+      </div>
+      <div class="cfeatures">
+        <span>Sanity 하락 = 소나가 거짓말 시작 (가짜 벽, 가짜 출구)</span>
+        <span>레벨 진행: 공간이 넓어지고 존재가 늘어남</span>
+        <span>SCP 감성: 플레이어가 스스로 설정을 해석하게 유도</span>
+        <span>엔딩: "이곳이 내 마음속"임을 암시하는 텍스트</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: 새 컨셉 E -->
+<div class="section" style="padding-top:0;">
+  <div class="section-head">
+    <div class="section-label">NEW · E</div>
+    <div class="section-title">반향 — C의 친숙함 + D의 규칙 단순함 합친 버전</div>
+  </div>
+
+  <div class="ccard" style="border-color:#44aa8822;">
+    <div class="cmock mock-e">
+      <div class="e-tunnel">
+        <div class="e-wall-l"></div>
+        <div class="e-wall-r"></div>
+        <div class="e-ceiling"></div>
+        <div class="e-floor"></div>
+        <div class="e-rail" style="left:25%;right:25%;bottom:28%;"></div>
+        <div class="e-rail" style="left:30%;right:30%;bottom:26%;"></div>
+      </div>
+      <!-- Things in tunnel -->
+      <div class="e-thing" style="left:22%;top:35%;animation-delay:0.1s;font-size:1.2em;">🧍</div>
+      <div class="e-thing" style="right:18%;top:40%;animation-delay:0.3s;font-size:1em;">🧍</div>
+      <div class="e-thing" style="left:45%;top:28%;animation-delay:0.5s;font-size:0.9em;">🧍</div>
+      <!-- Exit sign -->
+      <div class="e-exit" style="color:#44aa88;">🟢 EXIT</div>
+      <!-- Sound ripples (oval, for tunnels) -->
+      <div class="e-shout-ring" style="border-color:#44aa8888;animation-delay:0;animation-duration:3.5s;"></div>
+      <div class="e-shout-ring" style="border-color:#44aa8844;animation-delay:0.4s;animation-duration:3.5s;"></div>
+      <!-- Player -->
+      <div class="pdot" style="width:8px;height:8px;background:#66cc88;box-shadow:0 0 10px #44aa88;"></div>
+      <div class="mvignette"></div>
+      <div class="muitop">
+        <div class="sbar">
+          <div class="slbl" style="color:#44aa8866;">CALM</div>
+          <div class="strack"><div class="sfill" style="width:65%;background:#44aa88;"></div></div>
+        </div>
+        <div style="font-size:0.45em;color:#44aa8833;">승강장까지 340m</div>
+      </div>
+      <div class="tapinfo" style="color:#44aa8844;">소리치기 → 메아리</div>
+    </div>
+
+    <div class="cinfo" style="background:#010604;">
+      <div class="cbadge" style="color:#44aa88;border-color:#44aa8833;background:#44aa880d;">E · 하이브리드 신규</div>
+      <div>
+        <div class="ctitle" style="color:#66cc88;">반향</div>
+        <div class="ctitle-en">Echo · 지하 터널</div>
+      </div>
+      <div class="chook" style="color:#99ddaa;">지하철 터널. 마지막 전철이 오지 않는다. 걸어야 한다.</div>
+      <div class="cdesc">
+        설정이 즉시 이해된다 — 누구나 지하철을 안다.<br>
+        하지만 이 터널은 끝나지 않는다. 지도가 맞지 않는다.<br>
+        소리를 지르면(탭) 메아리가 터널 구조를 드러낸다.<br>
+        터널 안에 뭔가가 살고 있다. 메아리도 듣는다.
+      </div>
+      <div class="ctwist" style="background:#44aa880d;border-left:2px solid #44aa8833;">
+        <div class="tl" style="color:#44aa88;">C + D 합체 포인트</div>
+        <strong>C처럼</strong>: "지하철 터널" 설정 = 즉시 상황 이해<br>
+        <strong>D처럼</strong>: 터널이 끝나지 않는다 = 규칙이 틀렸다<br>
+        <strong>신규</strong>: 소나가 방향성(타원형)을 가짐 → 좁고 긴 공간 표현
+      </div>
+      <div class="cfeatures">
+        <span>소나가 원형이 아니라 터널 형태(타원형)로 퍼짐</span>
+        <span>거리감: 승강장까지 남은 거리 표시 → 줄지 않으면 공포</span>
+        <span>터널 것들: 열차 소리에도 반응 (열차 올 때 숨어야 함)</span>
+        <span>끝: 승강장 도착 → 하지만 이 역은 폐역이다</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: 새 컨셉 F -->
+<div class="section" style="padding-top:0;">
+  <div class="section-head">
+    <div class="section-label">NEW · F</div>
+    <div class="section-title">이웃 — 가장 가까운 공포. 내 아파트, 내 이웃, 하지만 뭔가 틀렸다</div>
+  </div>
+
+  <div class="ccard" style="border-color:#3344aa22;">
+    <div class="cmock mock-f">
+      <!-- Apartment grid -->
+      <div class="f-apt warm" style="left:10%;top:15%;width:28px;height:20px;"></div>
+      <div class="f-apt warm" style="left:10%;top:42%;width:28px;height:20px;animation-delay:1s;"></div>
+      <div class="f-apt cold" style="left:10%;top:62%;width:28px;height:20px;animation-delay:0.5s;"></div>
+      <div class="f-apt warm" style="left:50%;top:10%;width:28px;height:20px;animation-delay:0.3s;"></div>
+      <div class="f-apt cold" style="left:50%;top:35%;width:28px;height:20px;animation-delay:1.5s;"></div>
+      <div class="f-apt warm" style="left:50%;top:58%;width:28px;height:20px;animation-delay:0.8s;"></div>
+      <div class="f-apt cold" style="right:12%;top:18%;width:28px;height:20px;animation-delay:0.2s;"></div>
+      <div class="f-apt warm" style="right:12%;top:45%;width:28px;height:20px;animation-delay:1.2s;"></div>
+      <div class="f-apt cold" style="right:12%;top:65%;width:28px;height:20px;animation-delay:0.6s;"></div>
+      <!-- Wrong shadows behind windows -->
+      <div class="f-shadow" style="left:50%;top:35%;font-size:1.3em;filter:blur(2px) brightness(0.3) saturate(0);animation-delay:0.2s;">🦑</div>
+      <div class="f-shadow" style="right:12%;top:18%;font-size:1em;filter:blur(1px) brightness(0.2) saturate(0);animation-delay:0.8s;">🕷️</div>
+      <!-- Knock ripples (square) -->
+      <div class="f-knock" style="border-color:#3355ff44;animation-delay:0s;animation-duration:4s;"></div>
+      <div class="f-knock" style="border-color:#3355ff22;animation-delay:0.5s;animation-duration:4s;"></div>
+      <!-- Exit: 계단 표시 -->
+      <div class="blip" style="left:50%;bottom:28%;width:8px;height:8px;background:#6677ff;box-shadow:0 0 8px #6677ff;animation-delay:0.4s;animation-duration:4s;"></div>
+      <!-- Player -->
+      <div class="pdot" style="width:8px;height:8px;background:#aabbff;box-shadow:0 0 10px #6677ff;"></div>
+      <div class="mvignette"></div>
+      <div class="muitop">
+        <div class="sbar">
+          <div class="slbl" style="color:#3344aa88;">현실 인식</div>
+          <div class="strack"><div class="sfill" style="width:52%;background:#6677ff;"></div></div>
+        </div>
+        <div style="font-size:0.45em;color:#3344aa55;">17층 · B동</div>
+      </div>
+      <div class="tapinfo" style="color:#3344aa55;">벽 두드리기 → 반향</div>
+    </div>
+
+    <div class="cinfo" style="background:#010108;">
+      <div class="cbadge" style="color:#6677ff;border-color:#3344aa33;background:#3344aa0d;">F · 심리 공포 신규</div>
+      <div>
+        <div class="ctitle" style="color:#aabbff;">이웃</div>
+        <div class="ctitle-en">Neighbors</div>
+      </div>
+      <div class="chook" style="color:#ccd0ff;">정전. 아파트 복도. 벽을 두드리면 뭔가가 보인다. 뭔가 틀렸다.</div>
+      <div class="cdesc">
+        가장 친숙한 설정 — 내 아파트 건물.<br>
+        정전으로 어두워졌다. 벽을 두드리면(탭) 음파가 퍼지며 건물 구조와 창문의 불빛이 보인다.<br>
+        이웃집 창문에 사람 그림자가 있다. 하지만 그 그림자는 사람 모양이 아니다.
+        그리고 나는 — 어쩌면 내가 이상한 걸지도 모른다.
+      </div>
+      <div class="ctwist" style="background:#3344aa0d;border-left:2px solid #3344aa33;">
+        <div class="tl" style="color:#6677ff;">가장 독창적인 반전</div>
+        처음엔 이웃이 이상해 보인다 → 피해야 한다고 생각한다.<br>
+        하지만 현실 인식(Sanity) 수치 이름이 "나의 시각"이다.<br>
+        낮아지면: 어쩌면 이상한 건 내가 보는 방식?<br>
+        엔딩 A: 이웃이 정말 이상했다 / 엔딩 B: 내가 이상했다
+      </div>
+      <div class="cfeatures">
+        <span>소나가 건물 평면도처럼 사각형으로 퍼짐 (공간감)</span>
+        <span>이웃 그림자: 가끔 정상처럼 보인다 (어느 게 진짜?)</span>
+        <span>목표: 1층 탈출 or 진실 확인 — 플레이어가 선택</span>
+        <span>두 가지 엔딩: 주관적 공포의 해소</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MATRIX -->
+<div class="matrix-wrap">
+  <h2>4가지 비교 — 어떤 걸 만들까</h2>
+  <div class="matrix">
+    <div class="m-head" style="text-align:left;">기준</div>
+    <div class="m-head">잔광<br>(C2)</div>
+    <div class="m-head">박동<br>(D2)</div>
+    <div class="m-head">반향<br>(E)</div>
+    <div class="m-head">이웃<br>(F)</div>
+
+    <div class="m-cell m-label">즉시 이해됨</div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div><div class="dot"></div></div></div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div><div class="dot"></div><div class="dot"></div></div></div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div></div></div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div><div class="dot"></div></div></div>
+
+    <div class="m-cell m-label">독창성</div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div><div class="dot"></div><div class="dot"></div></div></div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div></div></div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div><div class="dot"></div></div></div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot"></div></div></div>
+
+    <div class="m-cell m-label">오래 재밌음</div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div></div></div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div><div class="dot"></div></div></div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div><div class="dot"></div></div></div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot"></div></div></div>
+
+    <div class="m-cell m-label">모바일 최적</div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div><div class="dot"></div></div></div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div></div></div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div></div></div>
+    <div class="m-cell m-score"><div class="dots"><div class="dot bright"></div><div class="dot bright"></div><div class="dot bright"></div><div class="dot on"></div><div class="dot"></div></div></div>
+
+    <div class="m-cell m-label">구현 난이도</div>
+    <div class="m-cell m-score" style="font-size:0.75em;color:#888;">보통</div>
+    <div class="m-cell m-score" style="font-size:0.75em;color:#44aa88;">쉬움</div>
+    <div class="m-cell m-score" style="font-size:0.75em;color:#44aa88;">쉬움</div>
+    <div class="m-cell m-score" style="font-size:0.75em;color:#888;">보통</div>
+  </div>
+  <div style="margin-top:20px;font-size:0.82em;color:#444;line-height:1.7;">
+    <strong style="color:#888;">클로드 추천:</strong>
+    E (반향) — 즉시 이해되는 설정 + D의 핵심 메카닉 + 가장 쉬운 구현.<br>
+    플레이 데모를 보면 E/D 중 어느 쪽이 더 재밌는지 바로 판단 가능합니다.
+  </div>
+</div>
+
+</body>
+</html>

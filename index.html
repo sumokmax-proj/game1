@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="description" content="Tap to see. The more you look, the more you lose yourself.">
+<meta name="theme-color" content="#000000">
+<title>PULSE · Part I</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body {
+  width:100%; height:100%;
+  background:#000;
+  overflow:hidden;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#c {
+  display:block;
+  position:absolute;
+  top:0; left:0;
+  touch-action:none;
+}
+#hint {
+  position:fixed;
+  bottom:14px; left:0; right:0;
+  text-align:center;
+  font-family:monospace,-apple-system,sans-serif;
+  font-size:12px;
+  color:rgba(255,255,255,0.13);
+  letter-spacing:0.25em;
+  pointer-events:none;
+  z-index:100;
+  text-transform:uppercase;
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint"></div>
+<script>
+// ═══════════════════════════════════════════════════════
+//  PULSE (박동) v2.0.0 — Part I
+//  Tutorial-free: the first 3 seconds teach everything
+// ═══════════════════════════════════════════════════════
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+// ── Mobile hint ──
+{
+  const isMobile = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+  document.getElementById('hint').textContent = isMobile
+    ? 'move — swipe   sonar — tap'
+    : 'move — wasd   sonar — space';
+}
+
+// ════════════════════════════════════════════
+//  SOUND SYSTEM (Web Audio API — no files)
+//  iOS: AudioContext unlocked on first touch
+//  iPhone silent switch: hint shown in intro
+// ════════════════════════════════════════════
+const Sound = {
+  _ac: null,
+  _drone: { oscs: null, master: null },
+  _hb:    { timer: null, bpm: 0 },
+
+  unlock() {
+    if (this._ac) return;
+    this._ac = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = this._ac.createBuffer(1, 1, 22050);
+    const src = this._ac.createBufferSource();
+    src.buffer = buf; src.connect(this._ac.destination); src.start(0);
+    if (this._ac.state === 'suspended') this._ac.resume();
+  },
+
+  get ac() {
+    if (!this._ac) this.unlock();
+    if (this._ac.state === 'suspended') this._ac.resume();
+    return this._ac;
+  },
+
+  ping() {
+    const ac = this.ac;
+    const osc = ac.createOscillator(), filter = ac.createBiquadFilter(), gain = ac.createGain();
+    osc.connect(filter); filter.connect(gain); gain.connect(ac.destination);
+    filter.type = 'lowpass'; filter.frequency.value = 200; filter.Q.value = 1.5;
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(250, ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(70, ac.currentTime + 1.5);
+    gain.gain.setValueAtTime(0.55, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 3.0);
+    osc.start(ac.currentTime); osc.stop(ac.currentTime + 3.1);
+    const bSz = Math.floor(ac.sampleRate * 0.06);
+    const bBuf = ac.createBuffer(1, bSz, ac.sampleRate);
+    const bDat = bBuf.getChannelData(0);
+    for (let i = 0; i < bSz; i++) bDat[i] = Math.random() * 2 - 1;
+    const ns = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain();
+    ns.buffer = bBuf; nf.type = 'lowpass'; nf.frequency.value = 180;
+    ng.gain.setValueAtTime(0.35, ac.currentTime);
+    ng.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.08);
+    ns.connect(nf); nf.connect(ng); ng.connect(ac.destination);
+    ns.start(ac.currentTime);
+  },
+
+  startDrone() {
+    if (this._drone.oscs) return;
+    const ac = this.ac;
+    this._drone.master = ac.createGain();
+    this._drone.master.gain.setValueAtTime(0, ac.currentTime);
+    this._drone.master.gain.linearRampToValueAtTime(1, ac.currentTime + 3.0);
+    this._drone.master.connect(ac.destination);
+    const layers = [{f:55.0,g:0.18},{f:55.4,g:0.12},{f:110.0,g:0.08},{f:110.5,g:0.06},{f:165.2,g:0.04}];
+    this._drone.oscs = layers.map(({f, g}) => {
+      const osc = ac.createOscillator(), gain = ac.createGain();
+      osc.type = 'sine'; osc.frequency.value = f; gain.gain.value = g;
+      osc.connect(gain); gain.connect(this._drone.master); osc.start();
+      return osc;
+    });
+  },
+
+  stopDrone(fast = false) {
+    if (!this._drone.master) return;
+    const ac = this.ac;
+    const t = fast ? 0.2 : 1.5;
+    this._drone.master.gain.linearRampToValueAtTime(0, ac.currentTime + t);
+    const { oscs } = this._drone;
+    setTimeout(() => { oscs?.forEach(o => { try { o.stop(); } catch(e){} }); }, (t + 0.1) * 1000);
+    this._drone.oscs = null; this._drone.master = null;
+  },
+
+  updateHeartbeat(dist) {
+    if (dist >= 7) { this._stopHeartbeat(); return; }
+    const bpm = Math.round(60 + ((7 - dist) / 7) * 80);
+    if (!this._hb.timer || Math.abs(bpm - this._hb.bpm) > 8) {
+      this._stopHeartbeat();
+      this._hb.bpm = bpm;
+      this._beatOnce();
+    }
+  },
+
+  _beatOnce() {
+    const ac = this.ac;
+    for (const offset of [0, 0.12]) {
+      const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 150; o.type = 'sine';
+      o.frequency.setValueAtTime(80, ac.currentTime + offset);
+      o.frequency.exponentialRampToValueAtTime(40, ac.currentTime + offset + 0.08);
+      g.gain.setValueAtTime(0, ac.currentTime + offset);
+      g.gain.linearRampToValueAtTime(0.5, ac.currentTime + offset + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + offset + 0.12);
+      o.connect(f); f.connect(g); g.connect(ac.destination);
+      o.start(ac.currentTime + offset); o.stop(ac.currentTime + offset + 0.15);
+    }
+    const interval = (60 / this._hb.bpm) * 1000;
+    this._hb.timer = setTimeout(() => this._beatOnce(), interval);
+  },
+
+  _stopHeartbeat() {
+    clearTimeout(this._hb.timer);
+    this._hb.timer = null; this._hb.bpm = 0;
+  },
+
+  gameOver() {
+    this.stopDrone(true); this._stopHeartbeat();
+    const ac = this.ac, DUR = 5.2;
+    const master = ac.createGain(); master.connect(ac.destination);
+    master.gain.setValueAtTime(0, ac.currentTime);
+    master.gain.linearRampToValueAtTime(1, ac.currentTime + 0.08);
+    master.gain.setValueAtTime(1, ac.currentTime + 0.3);
+    master.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + DUR);
+    const layers = [
+      {f1:55,f2:22,g:0.22},{f1:55.6,f2:22.3,g:0.16},
+      {f1:110,f2:44,g:0.10},{f1:110.7,f2:44.3,g:0.07},{f1:165,f2:60,g:0.05}
+    ];
+    for (const {f1,f2,g} of layers) {
+      const osc = ac.createOscillator(), gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f1, ac.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(f2, ac.currentTime + DUR*0.8);
+      gain.gain.value = g;
+      osc.connect(gain); gain.connect(master);
+      osc.start(ac.currentTime); osc.stop(ac.currentTime + DUR + 0.1);
+    }
+    const thud = ac.createOscillator(), thudG = ac.createGain();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(90, ac.currentTime);
+    thud.frequency.exponentialRampToValueAtTime(25, ac.currentTime + 0.25);
+    thudG.gain.setValueAtTime(0.7, ac.currentTime);
+    thudG.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.3);
+    thud.connect(thudG); thudG.connect(ac.destination);
+    thud.start(ac.currentTime); thud.stop(ac.currentTime + 0.35);
+    const nBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * DUR), ac.sampleRate);
+    const nDat = nBuf.getChannelData(0);
+    for (let i = 0; i < nDat.length; i++) nDat[i] = Math.random() * 2 - 1;
+    const nSrc = ac.createBufferSource(), nFilt = ac.createBiquadFilter(), nGain = ac.createGain();
+    nSrc.buffer = nBuf; nFilt.type = 'lowpass'; nFilt.frequency.value = 90; nGain.gain.value = 0.08;
+    nSrc.connect(nFilt); nFilt.connect(nGain); nGain.connect(master);
+    nSrc.start(ac.currentTime);
+  },
+
+  escaped() {
+    this.stopDrone(true); this._stopHeartbeat();
+    const ac = this.ac;
+    for (const {f1,f2,t,dur} of [{f1:300,f2:600,t:0,dur:1.2},{f1:500,f2:800,t:0.15,dur:0.9}]) {
+      const osc = ac.createOscillator(), gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f1, ac.currentTime + t);
+      osc.frequency.exponentialRampToValueAtTime(f2, ac.currentTime + t + dur*0.6);
+      gain.gain.setValueAtTime(0.18, ac.currentTime + t);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + dur);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(ac.currentTime + t); osc.stop(ac.currentTime + t + dur + 0.1);
+    }
+  },
+
+  partComplete() {
+    this.stopDrone(true); this._stopHeartbeat();
+    const ac = this.ac;
+    // Eerie ascending harmonics — victory that still feels wrong
+    const seq = [{f:180,t:0,dur:1.8},{f:240,t:0.4,dur:1.6},{f:320,t:0.8,dur:1.6},{f:440,t:1.2,dur:2.5}];
+    for (const {f,t,dur} of seq) {
+      const osc = ac.createOscillator(), gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, ac.currentTime + t);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.4, ac.currentTime + t + dur * 0.7);
+      gain.gain.setValueAtTime(0.13, ac.currentTime + t);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + dur);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(ac.currentTime + t); osc.stop(ac.currentTime + t + dur + 0.1);
+    }
+  },
+
+  stopAll() { this.stopDrone(true); this._stopHeartbeat(); },
+};
+
+// ════════════════════════════════════════════
+//  PART I — 20 STAGE CONFIGURATION
+//
+//  cols/rows : maze dimensions (must be odd)
+//  interval  : entity move interval in seconds (lower = faster)
+//  sanityMul : sanity drain rate multiplier
+//  blockers  : sonar-blocking walls placed
+//  mirages   : fake exit count (Stage 10+)
+// ════════════════════════════════════════════
+const PART1_STAGES = [
+  {cols:15,rows:21,interval:2.5,sanityMul:0.55,blockers: 0,mirages:0}, // Stage  1 — learn
+  {cols:15,rows:21,interval:2.0,sanityMul:0.70,blockers: 0,mirages:0}, // Stage  2
+  {cols:17,rows:23,interval:1.6,sanityMul:1.00,blockers: 1,mirages:0}, // Stage  3 — hard jump
+  {cols:17,rows:23,interval:1.4,sanityMul:1.20,blockers: 2,mirages:0}, // Stage  4
+  {cols:17,rows:23,interval:1.2,sanityMul:1.30,blockers: 3,mirages:0}, // Stage  5
+  {cols:19,rows:27,interval:1.1,sanityMul:1.40,blockers: 4,mirages:0}, // Stage  6
+  {cols:19,rows:27,interval:1.0,sanityMul:1.50,blockers: 5,mirages:0}, // Stage  7
+  {cols:21,rows:29,interval:0.9,sanityMul:1.60,blockers: 6,mirages:0}, // Stage  8
+  {cols:21,rows:29,interval:0.85,sanityMul:1.70,blockers: 7,mirages:0}, // Stage 9
+  {cols:23,rows:31,interval:0.80,sanityMul:1.80,blockers: 8,mirages:1}, // Stage 10 — mirage
+  {cols:23,rows:31,interval:0.75,sanityMul:1.90,blockers: 9,mirages:1}, // Stage 11
+  {cols:25,rows:33,interval:0.70,sanityMul:2.00,blockers:10,mirages:1}, // Stage 12
+  {cols:25,rows:33,interval:0.65,sanityMul:2.10,blockers:11,mirages:1}, // Stage 13
+  {cols:27,rows:37,interval:0.60,sanityMul:2.20,blockers:12,mirages:2}, // Stage 14
+  {cols:27,rows:37,interval:0.56,sanityMul:2.30,blockers:13,mirages:2}, // Stage 15
+  {cols:29,rows:39,interval:0.52,sanityMul:2.40,blockers:14,mirages:2}, // Stage 16
+  {cols:29,rows:39,interval:0.50,sanityMul:2.50,blockers:15,mirages:2}, // Stage 17
+  {cols:31,rows:43,interval:0.48,sanityMul:2.60,blockers:16,mirages:2}, // Stage 18
+  {cols:31,rows:43,interval:0.45,sanityMul:2.80,blockers:17,mirages:2}, // Stage 19
+  {cols:33,rows:45,interval:0.42,sanityMul:3.00,blockers:20,mirages:3}, // Stage 20 — final
+];
+
+// ════════════════════════════════════════════
+//  DYNAMIC GLOBALS
+// ════════════════════════════════════════════
+let COLS = 15, ROWS = 21, CELL = 24;
+
+// Camera: mapOffset = pixel position of map top-left on canvas
+let mapOffsetX = 0, mapOffsetY = 0;
+let mapOffsetTX = 0, mapOffsetTY = 0;
+
+// ════════════════════════════════════════════
+//  UPGRADE POOL
+// ════════════════════════════════════════════
+const UPGRADE_POOL = [
+  { id:'wider',     name:'WIDER PULSE',  desc:'+1 sonar radius',       color:'#4488ff' },
+  { id:'echo',      name:'LONG ECHO',    desc:'+0.8s cell visibility', color:'#44ffcc' },
+  { id:'slow',      name:'SLOW THING',   desc:'entity -18% speed',     color:'#aaaaff' },
+  { id:'clarity',   name:'CLARITY',      desc:'sanity decay -20%',     color:'#ffee44' },
+  { id:'headstart', name:'HEAD START',   desc:'+3s before it moves',   color:'#ff8844' },
+  { id:'resonance', name:'RESONANCE',    desc:'entity ping lasts 2×',  color:'#ff66ff' },
+];
+
+function hasUpgrade(id) { return activeUpgrades.filter(u => u === id).length; }
+function pickRandomUpgrades(n) {
+  return [...UPGRADE_POOL].sort(() => Math.random() - 0.5).slice(0, n);
+}
+
+// ════════════════════════════════════════════
+//  GAME STATE
+// ════════════════════════════════════════════
+let currentStage      = 0;  // 0–19 (displayed as Stage 1–20)
+let stageClearedCount = 0;
+let stageAttempts     = 0;  // deaths on current stage (resets on advance)
+let activeUpgrades    = [];
+let upgradeChoices    = [];
+let upgradeCardRects  = [];
+
+let maze   = [];
+let player = { x:1, y:1 };
+let entity = { x:1, y:1 };
+let exit   = { x:1, y:1 };
+let sanity = 100;
+
+// intro | playing | won | lost | upgrade | partcomplete
+let gameState         = 'intro';
+let introPhase        = 0;
+let introTimer        = 0;
+let lastTime          = 0;
+
+let revealed          = {};
+let pulseRings        = [];
+let mirageExits       = []; // [{x,y,sprung}] — fake exits that vanish on approach
+let entityMoveTimer   = 0;
+let screenShake       = { x:0, y:0 };
+let fadeAlpha         = 1;
+let wonTimer          = 0;
+let lostTimer         = 0;
+let partCompleteTimer = 0;
+
+let keys       = {};
+let touchSt    = null;
+let moveRepeat = { dx:0, dy:0, timer:0 };
+
+// ════════════════════════════════════════════
+//  MAZE GENERATION
+//  Iterative DFS (avoids stack overflow on large maps)
+//  Cell values: 0 = open floor, 1 = wall, 2 = sonar blocker
+// ════════════════════════════════════════════
+function genMaze() {
+  maze = Array.from({length:ROWS}, () => Array(COLS).fill(1));
+
+  // Iterative DFS recursive backtracker
+  const stack = [{x:1, y:1}];
+  maze[1][1] = 0;
+
+  while (stack.length > 0) {
+    const {x, y} = stack[stack.length - 1];
+    const dirs = [[0,-2],[2,0],[0,2],[-2,0]].sort(() => Math.random() - 0.5);
+    let moved = false;
+    for (const [dx, dy] of dirs) {
+      const nx = x + dx, ny = y + dy;
+      if (nx > 0 && nx < COLS-1 && ny > 0 && ny < ROWS-1 && maze[ny][nx] === 1) {
+        maze[y + dy/2][x + dx/2] = 0;
+        maze[ny][nx] = 0;
+        stack.push({x:nx, y:ny});
+        moved = true;
+        break;
+      }
+    }
+    if (!moved) stack.pop();
+  }
+
+  // Force entity start open (exit picked after generation)
+  maze[entity.y][entity.x] = 0;
+}
+
+// ════════════════════════════════════════════
+//  SONAR BLOCKER PLACEMENT
+//  Converts wall cells (1) → sonar-block (2)
+//  Prefers walls between two corridor cells:
+//  sonar passed through such walls before, now blocked
+// ════════════════════════════════════════════
+function placeBlockers(count) {
+  if (count <= 0) return;
+  const candidates = [];
+  for (let y = 2; y < ROWS-2; y++) {
+    for (let x = 2; x < COLS-2; x++) {
+      if (maze[y][x] !== 1) continue;
+      // Wall must separate two open (corridor) cells on opposite sides
+      const horiz = maze[y][x-1] === 0 && maze[y][x+1] === 0;
+      const vert  = maze[y-1][x] === 0 && maze[y+1][x] === 0;
+      if (!horiz && !vert) continue;
+      // Keep clear of player start (1,1) and exit
+      if (Math.hypot(x - 1,         y - 1)         < 6) continue;
+      if (Math.hypot(x - exit.x,    y - exit.y)    < 6) continue;
+      if (Math.hypot(x - entity.x,  y - entity.y)  < 5) continue;
+      candidates.push({x, y});
+    }
+  }
+
+  const shuffled = candidates.sort(() => Math.random() - 0.5);
+  const placed   = [];
+  for (const c of shuffled) {
+    if (placed.length >= count) break;
+    // Maintain spread — don't cluster blockers
+    if (placed.some(p => Math.hypot(p.x - c.x, p.y - c.y) < 4)) continue;
+    maze[c.y][c.x] = 2;
+    placed.push(c);
+  }
+}
+
+// ════════════════════════════════════════════
+//  RANDOM EXIT PLACEMENT
+//  Picks a carved cell far from player start (1,1) and entity
+// ════════════════════════════════════════════
+function pickRandomExit() {
+  const minDist = Math.min(COLS, ROWS) * 0.38;
+  const candidates = [];
+  for (let y = 1; y < ROWS-1; y++) {
+    for (let x = 1; x < COLS-1; x++) {
+      if (maze[y][x] !== 0) continue;                          // must be open corridor
+      if (Math.hypot(x - 1, y - 1) < minDist) continue;       // not too close to player start
+      if (Math.hypot(x - entity.x, y - entity.y) < 3) continue; // not on entity start
+      candidates.push({x, y});
+    }
+  }
+  // Fallback: if no candidate far enough, take the farthest open cell
+  if (candidates.length === 0) {
+    let best = null, bestD = -1;
+    for (let y = 1; y < ROWS-1; y++) {
+      for (let x = 1; x < COLS-1; x++) {
+        if (maze[y][x] !== 0) continue;
+        const d = Math.hypot(x - 1, y - 1);
+        if (d > bestD) { bestD = d; best = {x, y}; }
+      }
+    }
+    return best || {x: COLS-2, y: 1};
+  }
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+// ════════════════════════════════════════════
+//  MIRAGE EXIT PLACEMENT
+//  Fake exits that vanish when player approaches within 3 cells
+// ════════════════════════════════════════════
+function placeMirageExits(count) {
+  mirageExits = [];
+  if (count <= 0) return;
+  // Candidate cells: open, not near real exit, not near player start
+  const candidates = [];
+  for (let y = 1; y < ROWS-1; y++) {
+    for (let x = 1; x < COLS-1; x++) {
+      if (maze[y][x] !== 0) continue;
+      if (Math.hypot(x - exit.x, y - exit.y) < 5) continue;  // not too close to real exit
+      if (Math.hypot(x - 1, y - 1) < 4) continue;            // not at player start
+      if (Math.hypot(x - entity.x, y - entity.y) < 3) continue;
+      candidates.push({x, y});
+    }
+  }
+  const shuffled = candidates.sort(() => Math.random() - 0.5);
+  const placed   = [];
+  for (const c of shuffled) {
+    if (placed.length >= count) break;
+    // Spread them out from each other and from the real exit
+    if (placed.some(p => Math.hypot(p.x - c.x, p.y - c.y) < 6)) continue;
+    placed.push({x: c.x, y: c.y, sprung: false});
+  }
+  mirageExits = placed;
+}
+
+// ════════════════════════════════════════════
+//  BFS PATHFINDING (O(n) queue, parent-map reconstruction)
+// ════════════════════════════════════════════
+function bfs(fx, fy, tx, ty) {
+  if (fx === tx && fy === ty) return [];
+
+  const prev = new Map();
+  const q    = [{x:fx, y:fy}];
+  let   qi   = 0;
+  prev.set(`${fx},${fy}`, null);
+  let found  = false;
+
+  while (qi < q.length && !found) {
+    const {x, y} = q[qi++];
+    for (const [dx, dy] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+      const nx = x+dx, ny = y+dy, k = `${nx},${ny}`;
+      if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) continue;
+      if (maze[ny][nx] !== 0 || prev.has(k)) continue;
+      prev.set(k, `${x},${y}`);
+      if (nx === tx && ny === ty) { found = true; break; }
+      q.push({x:nx, y:ny});
+    }
+  }
+
+  if (!found) return [];
+
+  // Reconstruct path from target back to source
+  const path = [];
+  let key = `${tx},${ty}`;
+  while (prev.has(key) && prev.get(key) !== null) {
+    const [cx, cy] = key.split(',').map(Number);
+    path.unshift({x:cx, y:cy});
+    key = prev.get(key);
+    if (!key) break;
+  }
+  return path;
+}
+
+// ════════════════════════════════════════════
+//  SONAR BLOCKER LINE-OF-SIGHT CHECK
+//  Bresenham's line: returns true if a sonar-block
+//  cell (value 2) lies between (px,py) and (cx,cy)
+// ════════════════════════════════════════════
+function isSonarBlocked(px, py, cx, cy) {
+  let x0 = px, y0 = py;
+  const x1 = cx, y1 = cy;
+  const adx = Math.abs(x1 - x0), ady = Math.abs(y1 - y0);
+  const sx  = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = adx - ady;
+
+  while (true) {
+    if (x0 === x1 && y0 === y1) return false; // reached target, clear
+    const e2 = 2 * err;
+    if (e2 > -ady) { err -= ady; x0 += sx; }
+    if (e2 <  adx) { err += adx; y0 += sy; }
+    if (x0 === x1 && y0 === y1) return false;
+    if (x0 < 0 || x0 >= COLS || y0 < 0 || y0 >= ROWS) return false;
+    if (maze[y0][x0] === 2) return true; // sonar blocker in the way
+  }
+}
+
+// ════════════════════════════════════════════
+//  SONAR PULSE
+// ════════════════════════════════════════════
+function sonar(fromX, fromY, isAuto = false) {
+  const MAX_R = isAuto ? 4 : 5 + hasUpgrade('wider') * 1;
+  pulseRings.push({r:0, maxR:MAX_R * CELL, alpha:1});
+
+  const now = Date.now();
+  for (let dy = -MAX_R; dy <= MAX_R; dy++) {
+    for (let dx = -MAX_R; dx <= MAX_R; dx++) {
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist > MAX_R) continue;
+      const cx = fromX + dx, cy = fromY + dy;
+      if (cx < 0 || cx >= COLS || cy < 0 || cy >= ROWS) continue;
+
+      // LOS: sonar-block cells cast shadows — cells behind them stay dark
+      if (isSonarBlocked(fromX, fromY, cx, cy)) continue;
+
+      const key   = `${cx},${cy}`;
+      const isW   = maze[cy][cx] === 1;
+      const isSB  = maze[cy][cx] === 2;
+      const isEnt = !isSB && cx === entity.x && cy === entity.y;
+      const isEx  = !isSB && cx === exit.x   && cy === exit.y;
+
+      // Sanity distortion: walls/blockers can vanish from sonar
+      if (sanity < 50 && (isW || isSB) && Math.random() < 0.35) continue;
+
+      let dur  = isEx ? 9e9
+               : isEnt ? 3500 * (1 + hasUpgrade('resonance'))
+               : 2000 + hasUpgrade('echo') * 800;
+      let maxA = isEx ? 1
+               : isEnt ? 0.95
+               : Math.max(0.15, 1 - dist / MAX_R * 0.3);
+
+      revealed[key] = {
+        x:cx, y:cy,
+        isWall:isW, isSonarBlock:isSB, isEntity:isEnt, isExit:isEx, isFalse:false,
+        alpha:maxA, maxAlpha:maxA, ts:now, dur
+      };
+    }
+  }
+
+  if (!isAuto) Sound.ping();
+
+  // Mirage exits: show as real exit when player is far (> 4 cells), hide when sprung
+  const now2 = Date.now();
+  for (const m of mirageExits) {
+    if (m.sprung) continue;
+    const mDist = Math.hypot(fromX - m.x, fromY - m.y);
+    if (mDist > MAX_R) continue;                  // outside sonar radius
+    const playerDist = Math.hypot(player.x - m.x, player.y - m.y);
+    if (playerDist <= 4) continue;                // too close — don't show (vanish handled in update)
+    // Reveal as an exit-looking cell
+    revealed[`${m.x},${m.y}`] = {
+      x: m.x, y: m.y,
+      isWall: false, isSonarBlock: false, isEntity: false, isExit: true, isFalse: false,
+      alpha: 1, maxAlpha: 1, ts: now2, dur: 9e9   // permanent until sprung
+    };
+  }
+
+  // False blips when sanity is low
+  if (sanity < 70 && !isAuto) {
+    const count = Math.floor((70 - sanity) / 12);
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const d     = 2 + Math.random() * 5;
+      const fx    = Math.round(fromX + Math.cos(angle) * d);
+      const fy    = Math.round(fromY + Math.sin(angle) * d);
+      if (fx < 0 || fx >= COLS || fy < 0 || fy >= ROWS) continue;
+      const key = `${fx},${fy}`;
+      if (!revealed[key] || revealed[key].isFalse) {
+        revealed[key] = {
+          x:fx, y:fy, isWall:false, isSonarBlock:false,
+          isEntity:true, isExit:false, isFalse:true,
+          alpha:0.45, maxAlpha:0.45, ts:now, dur:1400
+        };
+      }
+    }
+  }
+}
+
+// ════════════════════════════════════════════
+//  PLAYER MOVEMENT
+// ════════════════════════════════════════════
+function movePlayer(dx, dy) {
+  if (gameState !== 'playing') return;
+  const nx = player.x + dx, ny = player.y + dy;
+  if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return;
+  if (maze[ny][nx] !== 0) return; // wall (1) or sonar-block (2) both block
+  player.x = nx; player.y = ny;
+  if (player.x === exit.x && player.y === exit.y) {
+    gameState = 'won'; wonTimer = 0;
+    Sound.escaped();
+  }
+}
+
+// ════════════════════════════════════════════
+//  STAGE MANAGEMENT
+// ════════════════════════════════════════════
+function applyStageConfig() {
+  const cfg  = PART1_STAGES[currentStage];
+  COLS   = cfg.cols;
+  ROWS   = cfg.rows;
+  entity = { x: COLS-2, y: ROWS-2 };
+  player = { x: 1,      y: 1 };
+  // exit is set by pickRandomExit() after maze generation
+}
+
+function initCamera() {
+  // Snap camera to player immediately (no jarring transition at stage start)
+  const vpW = canvas.width, vpH = canvas.height;
+  const mpW = COLS * CELL,  mpH = ROWS * CELL;
+  const ppx = (player.x + 0.5) * CELL, ppy = (player.y + 0.5) * CELL;
+  mapOffsetX  = mpW <= vpW ? (vpW-mpW)/2 : Math.min(0, Math.max(vpW-mpW, vpW/2-ppx));
+  mapOffsetY  = mpH <= vpH ? (vpH-mpH)/2 : Math.min(0, Math.max(vpH-mpH, vpH/2-ppy));
+  mapOffsetTX = mapOffsetX;
+  mapOffsetTY = mapOffsetY;
+}
+
+function startNewStage() {
+  Sound.stopAll();
+  applyStageConfig();
+  resize();         // recalc CELL for new viewport
+  genMaze();
+  // Pick random exit AFTER maze is generated, then open it
+  exit = pickRandomExit();
+  maze[exit.y][exit.x] = 0;
+  placeBlockers(PART1_STAGES[currentStage].blockers);
+  placeMirageExits(PART1_STAGES[currentStage].mirages);
+  initCamera();
+
+  sanity          = 100;
+  revealed        = {};
+  pulseRings      = [];
+  mirageExits.forEach(m => m.sprung = false);
+  entityMoveTimer = -(hasUpgrade('headstart') * 3.0);
+  wonTimer        = 0; lostTimer = 0; partCompleteTimer = 0;
+  gameState       = 'intro';
+  introPhase      = 0; introTimer = 0; fadeAlpha = 1;
+}
+
+function pickUpgrade(id) {
+  activeUpgrades.push(id);
+  currentStage++;
+  stageClearedCount++;
+  stageAttempts = 0;  // fresh attempt count for new stage
+  startNewStage();
+}
+
+function restart() {
+  currentStage      = 0;
+  stageClearedCount = 0;
+  stageAttempts     = 0;
+  activeUpgrades    = [];
+  upgradeChoices    = [];
+  upgradeCardRects  = [];
+  startNewStage();
+}
+
+function retryStage() {
+  stageAttempts++;
+  startNewStage();
+}
+
+// ════════════════════════════════════════════
+//  CAMERA UPDATE (smooth follow)
+// ════════════════════════════════════════════
+function updateCamera(dt) {
+  const vpW = canvas.width,  vpH = canvas.height;
+  const mpW = COLS * CELL,   mpH = ROWS * CELL;
+  const ppx = (player.x + 0.5) * CELL;
+  const ppy = (player.y + 0.5) * CELL;
+
+  let tx, ty;
+  if (mpW <= vpW) {
+    tx = (vpW - mpW) / 2;        // center small maps
+  } else {
+    tx = vpW/2 - ppx;
+    tx = Math.min(0, Math.max(vpW - mpW, tx));
+  }
+  if (mpH <= vpH) {
+    ty = (vpH - mpH) / 2;
+  } else {
+    ty = vpH/2 - ppy;
+    ty = Math.min(0, Math.max(vpH - mpH, ty));
+  }
+
+  mapOffsetTX = tx;
+  mapOffsetTY = ty;
+
+  // Smooth lerp — slight lag feels heavier / more atmospheric
+  const lf = Math.min(1, dt * 6);
+  mapOffsetX += (mapOffsetTX - mapOffsetX) * lf;
+  mapOffsetY += (mapOffsetTY - mapOffsetY) * lf;
+}
+
+// ════════════════════════════════════════════
+//  UPDATE
+// ════════════════════════════════════════════
+function update(ts) {
+  const dt = Math.min((ts - lastTime) / 1000, 0.1);
+  lastTime = ts;
+
+  if (gameState !== 'partcomplete') updateCamera(dt);
+
+  // ── INTRO ──
+  if (gameState === 'intro') {
+    introTimer += dt;
+    const isFirstPlay = (currentStage === 0 && stageAttempts === 0 && stageClearedCount === 0);
+    const p1dur = isFirstPlay ? 1.4 : 0.6;
+    const p2dur = isFirstPlay ? 1.0 : 0.5;
+
+    if (introPhase === 0) {
+      fadeAlpha = Math.max(0, 1 - introTimer / 0.9);
+      if (introTimer > 0.9) { introPhase = 1; introTimer = 0; }
+    } else if (introPhase === 1) {
+      fadeAlpha = 0;
+      if (introTimer > p1dur) { introPhase = 2; introTimer = 0; }
+    } else if (introPhase === 2) {
+      if (introTimer < 0.05) sonar(player.x, player.y, true);
+      fadeAlpha = 0;
+      if (introTimer > p2dur) {
+        introPhase = 3; introTimer = 0;
+        gameState = 'playing'; fadeAlpha = 0;
+        Sound.startDrone();
+      }
+    }
+    return;
+  }
+
+  // ── WON ──
+  if (gameState === 'won') {
+    wonTimer += dt;
+    if (wonTimer > 2.0) {
+      if (currentStage >= PART1_STAGES.length - 1) {
+        stageClearedCount++;
+        gameState = 'partcomplete';
+        partCompleteTimer = 0;
+        Sound.partComplete();
+      } else {
+        upgradeChoices = pickRandomUpgrades(3);
+        gameState = 'upgrade';
+      }
+    }
+    return;
+  }
+
+  // ── LOST ──
+  if (gameState === 'lost') { lostTimer += dt; return; }
+
+  // ── UPGRADE / PART COMPLETE ──
+  if (gameState === 'upgrade')     return;
+  if (gameState === 'partcomplete') { partCompleteTimer += dt; return; }
+
+  // ════════════════
+  //  PLAYING
+  // ════════════════
+
+  // Keyboard move repeat
+  if      (keys['ArrowUp']   ||keys['w']||keys['W']) { moveRepeat.dx= 0; moveRepeat.dy=-1; }
+  else if (keys['ArrowDown'] ||keys['s']||keys['S']) { moveRepeat.dx= 0; moveRepeat.dy= 1; }
+  else if (keys['ArrowLeft'] ||keys['a']||keys['A']) { moveRepeat.dx=-1; moveRepeat.dy= 0; }
+  else if (keys['ArrowRight']||keys['d']||keys['D']) { moveRepeat.dx= 1; moveRepeat.dy= 0; }
+  else { moveRepeat.dx = 0; moveRepeat.dy = 0; moveRepeat.timer = 0; }
+
+  if (moveRepeat.dx || moveRepeat.dy) {
+    moveRepeat.timer += dt;
+    if (moveRepeat.timer > 0.18) {
+      moveRepeat.timer = 0;
+      movePlayer(moveRepeat.dx, moveRepeat.dy);
+    }
+  }
+
+  // Entity movement — speed from stage config
+  const cfg      = PART1_STAGES[currentStage];
+  const slowMul  = 1 + hasUpgrade('slow') * 0.18;
+  const speedMul = 1 - (1 - sanity / 100) * 0.55; // low sanity = entity faster
+  const moveInterval = cfg.interval * speedMul * slowMul;
+
+  entityMoveTimer += dt;
+  if (entityMoveTimer >= moveInterval) {
+    entityMoveTimer = 0;
+    const path = bfs(entity.x, entity.y, player.x, player.y);
+    if (path.length > 0) {
+      delete revealed[`${entity.x},${entity.y}`];
+      entity.x = path[0].x;
+      entity.y = path[0].y;
+    }
+    if (entity.x === player.x && entity.y === player.y) {
+      gameState = 'lost'; lostTimer = 0;
+      screenShake = {x:10, y:10};
+      Sound.gameOver();
+    }
+  }
+
+  // Screen shake near entity
+  const dist = Math.hypot(player.x - entity.x, player.y - entity.y);
+  if (dist < 4) {
+    const intensity = (4 - dist) / 4 * 4;
+    screenShake.x = (Math.random() - 0.5) * intensity;
+    screenShake.y = (Math.random() - 0.5) * intensity;
+  } else {
+    screenShake.x *= 0.85;
+    screenShake.y *= 0.85;
+  }
+
+  // Sanity decay (stage multiplier applied)
+  if (dist < 8) {
+    const clarityMul = 1 - hasUpgrade('clarity') * 0.2;
+    const rate = (1.5 + (8 - dist) * 0.6) * clarityMul * cfg.sanityMul;
+    sanity = Math.max(0, sanity - dt * rate);
+    if (sanity <= 0) { gameState = 'lost'; lostTimer = 0; Sound.gameOver(); }
+  }
+
+  Sound.updateHeartbeat(dist);
+
+  // Mirage vanish: player within 3 cells → sprung, remove from revealed instantly
+  for (const m of mirageExits) {
+    if (!m.sprung && Math.hypot(player.x - m.x, player.y - m.y) <= 3) {
+      m.sprung = true;
+      delete revealed[`${m.x},${m.y}`];
+    }
+  }
+
+  // Fade revealed cells
+  const now = Date.now();
+  for (const key in revealed) {
+    const c = revealed[key];
+    if (c.isExit) continue;
+    const progress = (now - c.ts) / c.dur;
+    if (progress >= 1) { delete revealed[key]; continue; }
+    c.alpha = c.maxAlpha * (1 - progress * progress);
+  }
+
+  // Expand pulse rings
+  const RING_SPEED = CELL * 12;
+  pulseRings = pulseRings.filter(r => r.alpha > 0.01);
+  for (const r of pulseRings) {
+    r.r += RING_SPEED * dt;
+    r.alpha = Math.max(0, 1 - r.r / (r.maxR * 1.5));
+  }
+}
+
+// ════════════════════════════════════════════
+//  DRAW
+// ════════════════════════════════════════════
+function draw(ts) {
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+
+  const sx = Math.round(screenShake.x);
+  const sy = Math.round(screenShake.y);
+
+  // ── World space (with camera + shake) ──
+  ctx.save();
+  ctx.translate(Math.round(mapOffsetX) + sx, Math.round(mapOffsetY) + sy);
+
+  // Revealed cells
+  for (const key in revealed) {
+    const c  = revealed[key];
+    const px = c.x * CELL + CELL * 0.5;
+    const py = c.y * CELL + CELL * 0.5;
+
+    if (c.isExit) {
+      ctx.globalAlpha = 0.9 + Math.sin(ts * 0.004) * 0.1;
+      ctx.fillStyle = '#00ffaa';
+      ctx.shadowColor = '#00ffaa'; ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(px, py, CELL * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+    } else if (c.isEntity && !c.isFalse) {
+      ctx.globalAlpha = c.alpha;
+      ctx.fillStyle = '#ff0044'; ctx.shadowColor = '#ff0044'; ctx.shadowBlur = 12;
+      const s = CELL * 0.28;
+      ctx.save(); ctx.translate(px, py); ctx.rotate(ts * 0.001);
+      ctx.fillRect(-s, -s, s*2, s*2);
+      ctx.restore(); ctx.shadowBlur = 0;
+
+    } else if (c.isFalse) {
+      ctx.globalAlpha = c.alpha * 0.6;
+      ctx.fillStyle = '#ff4400';
+      ctx.beginPath(); ctx.arc(px, py, CELL*0.15, 0, Math.PI*2); ctx.fill();
+
+    } else if (c.isSonarBlock) {
+      // Sonar-block wall: amber/orange — clearly different from regular walls
+      ctx.globalAlpha = c.alpha * 0.88;
+      ctx.fillStyle = '#ff9944';
+      ctx.shadowColor = '#ff7722'; ctx.shadowBlur = 6;
+      const s = CELL * 0.24; // larger than regular walls (0.13)
+      ctx.fillRect(px - s, py - s, s*2, s*2);
+      ctx.shadowBlur = 0;
+
+    } else if (c.isWall) {
+      ctx.globalAlpha = c.alpha * 0.70;
+      ctx.fillStyle = '#cccccc';
+      const s = CELL * 0.13;
+      ctx.fillRect(px - s, py - s, s*2, s*2);
+
+    } else {
+      ctx.globalAlpha = c.alpha * 0.12;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(px, py, CELL*0.05, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Sonar pulse rings
+  const ppx = player.x * CELL + CELL * 0.5;
+  const ppy = player.y * CELL + CELL * 0.5;
+  for (const r of pulseRings) {
+    ctx.globalAlpha = r.alpha * 0.4;
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(ppx, ppy, r.r, 0, Math.PI*2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // Player dot
+  const pulse = 0.9 + Math.sin(ts * 0.004) * 0.1;
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 16 * pulse;
+  ctx.beginPath(); ctx.arc(ppx, ppy, CELL * 0.2, 0, Math.PI*2); ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.restore(); // end world transform
+
+  // ── Screen space: UI and overlays ──
+  drawUI(ts, W, H);
+  drawOverlays(ts, W, H);
+
+  // Fade overlay
+  if (fadeAlpha > 0.01) {
+    ctx.fillStyle = `rgba(0,0,0,${fadeAlpha})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+// ════════════════════════════════════════════
+//  DRAW UI (HUD during gameplay)
+// ════════════════════════════════════════════
+function drawUI(ts, W, H) {
+  if (gameState !== 'playing' && gameState !== 'won' && gameState !== 'lost') return;
+
+  // Sanity bar
+  const bw = W * 0.55, bx = (W - bw) / 2, by = 14, bh = 4;
+  const sn = sanity / 100;
+  const hue = sn > 0.5 ? 120 * sn : sn * 240;
+  const barColor = `hsl(${hue},80%,60%)`;
+
+  ctx.fillStyle = '#111';
+  roundRect(ctx, bx, by, bw, bh, 2); ctx.fill();
+  if (sn > 0) {
+    ctx.fillStyle = barColor; ctx.shadowColor = barColor;
+    ctx.shadowBlur = sn < 0.3 ? 8 : 3;
+    roundRect(ctx, bx, by, bw * sn, bh, 2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  ctx.fillStyle = `rgba(200,200,200,${0.12 + (1-sn) * 0.3})`;
+  ctx.font = `${Math.max(8, W*0.022)}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillText('SANITY', W/2, by - 3);
+
+  // Stage indicator (top-left)
+  ctx.textAlign = 'left';
+  ctx.font = `${Math.max(9, W*0.025)}px monospace`;
+  ctx.fillStyle = 'rgba(255,255,255,0.20)';
+  ctx.fillText(`STAGE ${currentStage + 1}`, 10, by + 16);
+  ctx.font = `${Math.max(7, W*0.018)}px monospace`;
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  ctx.fillText('PART I', 10, by + 28);
+  ctx.textAlign = 'center';
+
+  // Low sanity red vignette
+  if (sanity < 30) {
+    const wAlpha = (1 - sanity/30) * (0.4 + Math.sin(ts * 0.008) * 0.3);
+    ctx.fillStyle = `rgba(180,0,40,${wAlpha})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Entity proximity edge flash
+  const dist = Math.hypot(player.x - entity.x, player.y - entity.y);
+  if (dist < 7) {
+    const intensity = (7 - dist) / 7;
+    const bpm  = 60 + intensity * 100;
+    const beat = Math.sin(ts * bpm * 0.001 * Math.PI) > 0.7;
+    if (beat) {
+      ctx.fillStyle = `rgba(255,0,68,${intensity * 0.6})`;
+      ctx.fillRect(0, 0, 3, H); ctx.fillRect(W-3, 0, 3, H);
+    }
+  }
+}
+
+// ════════════════════════════════════════════
+//  DRAW OVERLAYS
+// ════════════════════════════════════════════
+function drawOverlays(ts, W, H) {
+  const cx = W/2, cy = H/2;
+  ctx.textAlign = 'center';
+
+  // ── INTRO ──
+  if (gameState === 'intro' && introPhase <= 1) {
+    const isFirstPlay = (currentStage === 0 && stageAttempts === 0 && stageClearedCount === 0);
+    ctx.globalAlpha = Math.min(1, introTimer * 2.5);
+
+    if (isFirstPlay) {
+      ctx.fillStyle = '#fff';
+      ctx.font = `bold ${W * 0.11}px sans-serif`;
+      ctx.fillText('PULSE', cx, cy);
+      ctx.font = `${W * 0.030}px monospace`;
+      ctx.fillStyle = '#888';
+      ctx.fillText('P A R T   I', cx, cy + 44);
+      ctx.font = `${W * 0.038}px sans-serif`;
+      ctx.fillStyle = '#444';
+      ctx.fillText('avoid the red · reach the green', cx, cy + 82);
+      ctx.font = `${W * 0.018}px monospace`;
+      ctx.fillStyle = 'rgba(255,255,255,0.09)';
+      ctx.fillText('iPhone: silent switch must be OFF for sound', cx, cy + 110);
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${W * 0.068}px monospace`;
+      ctx.fillText(`STAGE ${currentStage + 1}`, cx, cy);
+      ctx.font = `${W * 0.024}px monospace`;
+      ctx.fillStyle = '#2a2a2a';
+      ctx.fillText('PART I', cx, cy + 38);
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
+
+  // ── WON ──
+  if (gameState === 'won') {
+    const a = Math.min(1, wonTimer * 1.5);
+    ctx.fillStyle = `rgba(0,0,0,${a * 0.88})`; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#00ffaa'; ctx.shadowColor = '#00ffaa'; ctx.shadowBlur = 20;
+    ctx.font = `bold ${W * 0.075}px sans-serif`;
+    ctx.fillText('ESCAPED', cx, cy - 16);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#1a5940';
+    ctx.font = `${W * 0.026}px monospace`;
+    ctx.fillText(`STAGE ${currentStage + 1} CLEARED`, cx, cy + 22);
+    ctx.fillStyle = '#333';
+    ctx.font = `${W * 0.028}px sans-serif`;
+    const nextMsg = currentStage < PART1_STAGES.length - 1 ? 'choose your edge...' : 'final stage cleared...';
+    ctx.fillText(nextMsg, cx, cy + 55);
+    ctx.globalAlpha = 1;
+    return;
+  }
+
+  // ── LOST ──
+  if (gameState === 'lost') {
+    const a = Math.min(1, lostTimer * 1.5);
+    ctx.fillStyle = `rgba(0,0,0,${a * 0.9})`; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#ff0044'; ctx.shadowColor = '#ff0044'; ctx.shadowBlur = 20;
+    ctx.font = `bold ${W * 0.082}px sans-serif`;
+    ctx.fillText('NO RETURN', cx, cy - 14);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#444';
+    ctx.font = `${W * 0.026}px monospace`;
+    ctx.fillText(`stage ${currentStage+1}  ·  attempt ${stageAttempts + 1}`, cx, cy + 24);
+    ctx.fillStyle = '#555';
+    ctx.font = `${W * 0.028}px sans-serif`;
+    ctx.fillText('tap to retry', cx, cy + 56);
+    ctx.globalAlpha = 1;
+    return;
+  }
+
+  // ── UPGRADE SELECTION ──
+  if (gameState === 'upgrade') {
+    ctx.fillStyle = 'rgba(0,0,0,0.92)'; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'center';
+
+    ctx.fillStyle = '#00ffaa';
+    ctx.font = `${W * 0.038}px monospace`;
+    ctx.fillText(`STAGE ${currentStage + 1}  →  ${currentStage + 2}`, cx, H * 0.10);
+    ctx.fillStyle = '#333';
+    ctx.font = `${W * 0.026}px monospace`;
+    ctx.fillText('choose your edge', cx, H * 0.16);
+
+    upgradeCardRects = [];
+    const cardW  = W * 0.82, cardH = H * 0.16;
+    const cardX  = (W - cardW) / 2;
+    const startY = H * 0.22, gap = H * 0.04;
+
+    upgradeChoices.forEach((upg, i) => {
+      const cardY = startY + i * (cardH + gap);
+      upgradeCardRects.push({x:cardX, y:cardY, w:cardW, h:cardH});
+
+      ctx.fillStyle = '#0d0d0d';
+      roundRect(ctx, cardX, cardY, cardW, cardH, 6); ctx.fill();
+      ctx.strokeStyle = upg.color + '55'; ctx.lineWidth = 1;
+      roundRect(ctx, cardX, cardY, cardW, cardH, 6); ctx.stroke();
+      ctx.fillStyle = upg.color; ctx.globalAlpha = 0.7;
+      roundRect(ctx, cardX, cardY, 4, cardH, 3); ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+      ctx.font = `bold ${W*0.038}px monospace`;
+      ctx.fillText(upg.name, cardX + 18, cardY + cardH * 0.42);
+      ctx.fillStyle = '#555';
+      ctx.font = `${W*0.026}px monospace`;
+      ctx.fillText(upg.desc, cardX + 18, cardY + cardH * 0.72);
+
+      const owned = hasUpgrade(upg.id);
+      if (owned > 0) {
+        ctx.textAlign = 'right'; ctx.fillStyle = upg.color + 'aa';
+        ctx.font = `${W*0.022}px monospace`;
+        ctx.fillText(`×${owned + 1}`, cardX + cardW - 14, cardY + cardH * 0.45);
+      }
+    });
+
+    if (activeUpgrades.length > 0) {
+      ctx.textAlign = 'center'; ctx.fillStyle = '#222';
+      ctx.font = `${W*0.020}px monospace`;
+      const summary = activeUpgrades
+        .map(id => UPGRADE_POOL.find(u => u.id === id)?.name)
+        .join(' · ');
+      ctx.fillText(summary, cx, H * 0.94);
+    }
+    return;
+  }
+
+  // ── PART I COMPLETE ──
+  if (gameState === 'partcomplete') {
+    const a = Math.min(1, partCompleteTimer * 0.7);
+    ctx.fillStyle = `rgba(0,0,0,${a * 0.96})`; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = a;
+
+    ctx.font = `${W * 0.028}px monospace`;
+    ctx.fillStyle = '#aaffcc'; ctx.shadowColor = '#aaffcc'; ctx.shadowBlur = 20;
+    ctx.fillText('P A R T   I', cx, cy - 64);
+    ctx.shadowBlur = 0;
+
+    ctx.font = `bold ${W * 0.092}px sans-serif`;
+    ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#aaffcc'; ctx.shadowBlur = 28;
+    ctx.fillText('COMPLETE', cx, cy);
+    ctx.shadowBlur = 0;
+
+    ctx.font = `${W * 0.026}px monospace`;
+    ctx.fillStyle = '#1a6640';
+    ctx.fillText('20 stages survived', cx, cy + 46);
+
+    if (activeUpgrades.length > 0) {
+      ctx.fillStyle = '#1e1e1e'; ctx.font = `${W * 0.018}px monospace`;
+      const summary = activeUpgrades
+        .map(id => UPGRADE_POOL.find(u => u.id === id)?.name)
+        .join(' · ');
+      ctx.fillText(summary, cx, cy + 70);
+    }
+
+    if (partCompleteTimer > 2.5) {
+      const blink = Math.sin(ts * 0.004) > 0;
+      ctx.fillStyle = blink ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.18)';
+      ctx.font = `${W * 0.028}px sans-serif`;
+      ctx.fillText('tap to begin again', cx, cy + 110);
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
+}
+
+// ── Rounded rect helper ──
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x+r, y); c.lineTo(x+w-r, y);
+  c.quadraticCurveTo(x+w, y, x+w, y+r);
+  c.lineTo(x+w, y+h-r);
+  c.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  c.lineTo(x+r, y+h);
+  c.quadraticCurveTo(x, y+h, x, y+h-r);
+  c.lineTo(x, y+r);
+  c.quadraticCurveTo(x, y, x+r, y);
+  c.closePath();
+}
+
+// ════════════════════════════════════════════
+//  INPUT HANDLING
+// ════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (gameState === 'lost')          { retryStage(); return; }
+  if (gameState === 'partcomplete')  { restart(); return; }
+  if (gameState !== 'playing') return;
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); sonar(player.x, player.y); }
+  const mv = {
+    'ArrowUp':[0,-1],'ArrowDown':[0,1],'ArrowLeft':[-1,0],'ArrowRight':[1,0],
+    'w':[0,-1],'s':[0,1],'a':[-1,0],'d':[1,0],
+    'W':[0,-1],'S':[0,1],'A':[-1,0],'D':[1,0],
+  };
+  if (mv[e.key]) { e.preventDefault(); movePlayer(...mv[e.key]); }
+});
+document.addEventListener('keyup', e => { delete keys[e.key]; });
+
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  Sound.unlock();
+  const t = e.touches[0];
+  touchSt = {x:t.clientX, y:t.clientY, time:Date.now()};
+}, {passive:false});
+
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  if (!touchSt) return;
+  const t  = e.changedTouches[0];
+  const dx = t.clientX - touchSt.x;
+  const dy = t.clientY - touchSt.y;
+  const d  = Math.hypot(dx, dy);
+  const dt = Date.now() - touchSt.time;
+
+  if (gameState === 'lost')         { retryStage(); touchSt = null; return; }
+  if (gameState === 'partcomplete') { restart();    touchSt = null; return; }
+  if (gameState === 'intro')        { touchSt = null; return; }
+  if (gameState === 'won')          { touchSt = null; return; }
+
+  if (gameState === 'upgrade' && d < 20) {
+    handleUpgradeTap(t.clientX, t.clientY);
+    touchSt = null; return;
+  }
+
+  if (d < 16 && dt < 350) {
+    sonar(player.x, player.y);
+  } else if (d > 14) {
+    if (Math.abs(dx) > Math.abs(dy)) movePlayer(dx > 0 ? 1 : -1, 0);
+    else                              movePlayer(0, dy > 0 ? 1 : -1);
+  }
+  touchSt = null;
+}, {passive:false});
+
+canvas.addEventListener('click', e => {
+  if (gameState === 'lost')         { retryStage(); return; }
+  if (gameState === 'partcomplete') { restart(); return; }
+  if (gameState === 'upgrade')      { handleUpgradeTap(e.clientX, e.clientY); return; }
+  if (gameState !== 'playing') return;
+  sonar(player.x, player.y);
+});
+
+function handleUpgradeTap(clientX, clientY) {
+  const rect   = canvas.getBoundingClientRect();
+  const scaleX = canvas.width  / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = (clientX - rect.left) * scaleX;
+  const y = (clientY - rect.top)  * scaleY;
+  for (let i = 0; i < upgradeCardRects.length; i++) {
+    const r = upgradeCardRects[i];
+    if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+      pickUpgrade(upgradeChoices[i].id);
+      return;
+    }
+  }
+}
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// ════════════════════════════════════════════
+//  RESIZE & INIT
+// ════════════════════════════════════════════
+function resize() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  // CELL: viewport-driven — ~12 columns visible at once
+  CELL = Math.max(18, Math.min(36, Math.floor(
+    Math.min(canvas.width / 12, canvas.height / 18)
+  )));
+  // Re-center camera on player after resize
+  if (player) {
+    const vpW = canvas.width,  vpH = canvas.height;
+    const mpW = COLS * CELL,   mpH = ROWS * CELL;
+    const ppx = (player.x + 0.5) * CELL, ppy = (player.y + 0.5) * CELL;
+    mapOffsetX  = mpW <= vpW ? (vpW-mpW)/2 : Math.min(0, Math.max(vpW-mpW, vpW/2-ppx));
+    mapOffsetY  = mpH <= vpH ? (vpH-mpH)/2 : Math.min(0, Math.max(vpH-mpH, vpH/2-ppy));
+    mapOffsetTX = mapOffsetX;
+    mapOffsetTY = mapOffsetY;
+  }
+}
+
+// ── Main loop ──
+function loop(ts) {
+  update(ts);
+  draw(ts);
+  requestAnimationFrame(loop);
+}
+
+resize();
+window.addEventListener('resize', resize);
+restart();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

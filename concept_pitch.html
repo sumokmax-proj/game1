@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>새 게임 컨셉 제안 3종</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #07070f;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─── HEADER ─── */
+.header {
+  text-align: center;
+  padding: 64px 20px 48px;
+  border-bottom: 1px solid #1a1a2e;
+}
+.header .badge {
+  display: inline-block;
+  background: #1a1a2e;
+  color: #6c63ff;
+  font-size: 0.72em;
+  letter-spacing: 0.2em;
+  padding: 6px 16px;
+  border-radius: 20px;
+  margin-bottom: 20px;
+  text-transform: uppercase;
+}
+.header h1 {
+  font-size: clamp(1.8em, 5vw, 2.8em);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  margin-bottom: 12px;
+}
+.header h1 span { color: #6c63ff; font-weight: 700; }
+.header p { color: #555; font-size: 0.9em; line-height: 1.6; max-width: 480px; margin: 0 auto; }
+
+/* ─── CONCEPTS GRID ─── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 2px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+}
+
+.card {
+  background: #0d0d1a;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid #1a1a2e;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  cursor: default;
+  margin: 12px;
+}
+.card:hover { transform: translateY(-6px); box-shadow: 0 24px 64px rgba(0,0,0,0.6); }
+
+/* ─── MOCK SCREENS ─── */
+.mock {
+  width: 100%;
+  height: 320px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ====== CONCEPT A: 생존자 (Survivor) — Dark/Neon Action ====== */
+.mock-a { background: #000; }
+.mock-a::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 70%, #1a0033 0%, #000 70%);
+}
+
+.a-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(108,99,255,0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(108,99,255,0.08) 1px, transparent 1px);
+  background-size: 40px 40px;
+  animation: gridScroll 4s linear infinite;
+}
+@keyframes gridScroll {
+  from { background-position: 0 0; }
+  to { background-position: 40px 40px; }
+}
+
+.a-player {
+  position: absolute;
+  left: 50%; bottom: 60px;
+  transform: translateX(-50%);
+  width: 36px; height: 36px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 30px #6c63ff, 0 0 60px #6c63ff88;
+  animation: playerPulse 1.5s ease-in-out infinite;
+}
+@keyframes playerPulse {
+  0%, 100% { box-shadow: 0 0 20px #6c63ff, 0 0 40px #6c63ff55; }
+  50% { box-shadow: 0 0 40px #6c63ff, 0 0 80px #6c63ff88, 0 0 120px #6c63ff33; }
+}
+
+.a-bullet {
+  position: absolute;
+  width: 4px;
+  border-radius: 2px;
+  background: #00f5d4;
+  box-shadow: 0 0 8px #00f5d4;
+  animation: bulletUp 0.8s linear infinite;
+}
+@keyframes bulletUp {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-300px); opacity: 0; }
+}
+.b1 { left: calc(50% - 2px); bottom: 96px; height: 16px; animation-delay: 0s; }
+.b2 { left: calc(50% - 12px); bottom: 96px; height: 12px; animation-delay: 0.15s; animation-duration: 0.7s; }
+.b3 { left: calc(50% + 8px); bottom: 96px; height: 12px; animation-delay: 0.3s; animation-duration: 0.9s; }
+
+.a-enemy {
+  position: absolute;
+  width: 32px; height: 32px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3em;
+  animation: enemyFall 3s linear infinite;
+}
+@keyframes enemyFall {
+  from { transform: translateY(-40px) rotate(-20deg); opacity: 0.8; }
+  to { transform: translateY(330px) rotate(20deg); opacity: 0.2; }
+}
+.e1 { left: 15%; background: #ff006640; border: 1px solid #ff0066; animation-delay: 0s; }
+.e2 { left: 40%; background: #ff660040; border: 1px solid #ff6600; animation-delay: 1s; animation-duration: 2.5s; }
+.e3 { left: 65%; background: #ff006640; border: 1px solid #ff0066; animation-delay: 1.8s; animation-duration: 3.5s; }
+.e4 { left: 80%; background: #ffcc0040; border: 1px solid #ffcc00; animation-delay: 0.7s; animation-duration: 2s; }
+
+.a-score {
+  position: absolute;
+  top: 20px; right: 20px;
+  font-size: 0.7em;
+  color: #6c63ff99;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.a-score span { color: #6c63ff; font-size: 2em; font-weight: 700; display: block; }
+
+.a-bar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 4px;
+  background: #1a1a2e;
+}
+.a-bar-fill {
+  height: 100%;
+  width: 72%;
+  background: linear-gradient(90deg, #6c63ff, #00f5d4);
+  border-radius: 0 2px 0 0;
+}
+
+/* ====== CONCEPT B: 모아모아 (Gather) — Bright Merge/Bubble ====== */
+.mock-b { background: #fdf0e0; }
+
+.b-bubble {
+  position: absolute;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4em;
+  font-weight: 700;
+  color: white;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  animation: float 3s ease-in-out infinite;
+  box-shadow: inset 0 -4px 0 rgba(0,0,0,0.15), 0 8px 20px rgba(0,0,0,0.1);
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-8px) scale(1.02); }
+}
+.bb1 { width: 80px; height: 80px; background: #ff6b9d; left: 20px; top: 30px; animation-delay: 0s; }
+.bb2 { width: 80px; height: 80px; background: #ff6b9d; left: 115px; top: 50px; animation-delay: 0.3s; }
+.bb3 { width: 96px; height: 96px; background: #845ec2; left: 210px; top: 20px; animation-delay: 0.6s; font-size: 1.6em; }
+.bb4 { width: 64px; height: 64px; background: #f9c74f; left: 50px; top: 140px; animation-delay: 0.9s; }
+.bb5 { width: 64px; height: 64px; background: #f9c74f; left: 135px; top: 150px; animation-delay: 1.2s; }
+.bb6 { width: 80px; height: 80px; background: #90be6d; left: 225px; top: 140px; animation-delay: 0.5s; }
+.bb7 { width: 48px; height: 48px; background: #43aa8b; left: 80px; top: 240px; animation-delay: 1.5s; font-size: 1em; }
+.bb8 { width: 48px; height: 48px; background: #577590; left: 160px; top: 250px; animation-delay: 1.8s; font-size: 1em; }
+.bb9 { width: 64px; height: 64px; background: #f94144; left: 250px; top: 240px; animation-delay: 0.2s; }
+
+.b-merge-hint {
+  position: absolute;
+  top: 110px; left: 25px;
+  background: rgba(255,107,157,0.15);
+  border: 2px dashed #ff6b9d;
+  border-radius: 50%;
+  width: 175px; height: 90px;
+  animation: hintPulse 2s ease-in-out infinite;
+}
+@keyframes hintPulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+.b-arrow {
+  position: absolute;
+  top: 142px; left: 90px;
+  font-size: 1.5em;
+  animation: arrowPulse 1s ease-in-out infinite;
+  color: #ff6b9d;
+}
+@keyframes arrowPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+}
+
+.b-new-bubble {
+  position: absolute;
+  width: 100px; height: 100px;
+  background: linear-gradient(135deg, #ff6b9d, #ff4d8d);
+  border-radius: 50%;
+  top: 90px; left: 270px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2em;
+  color: white;
+  box-shadow: 0 0 30px #ff6b9d55, inset 0 -6px 0 rgba(0,0,0,0.15);
+  animation: newBubblePop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+@keyframes newBubblePop {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.b-score-badge {
+  position: absolute;
+  top: 16px; right: 16px;
+  background: #ff6b9d;
+  color: white;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+/* ====== CONCEPT C: 메아리 (Echo) — Dark/Mysterious Sonar ====== */
+.mock-c { background: #000; }
+
+.c-cave {
+  position: absolute; inset: 0;
+  overflow: hidden;
+}
+
+/* Cave wall shapes */
+.c-wall-top {
+  position: absolute; top: 0; left: 0; right: 0; height: 80px;
+  background: #111;
+  clip-path: polygon(0 0, 100% 0, 100% 40%, 88% 60%, 75% 35%, 60% 55%, 45% 30%, 30% 50%, 15% 35%, 0 45%);
+}
+.c-wall-bot {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 100px;
+  background: #111;
+  clip-path: polygon(0 100%, 100% 100%, 100% 50%, 85% 70%, 70% 45%, 55% 65%, 40% 40%, 25% 60%, 10% 45%, 0 55%);
+}
+.c-wall-left {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 60px;
+  background: #111;
+  clip-path: polygon(0 0, 55% 0, 40% 20%, 60% 40%, 35% 55%, 55% 70%, 30% 85%, 50% 100%, 0 100%);
+}
+.c-wall-right {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 60px;
+  background: #111;
+  clip-path: polygon(100% 0, 45% 0, 60% 20%, 40% 40%, 65% 55%, 45% 70%, 70% 85%, 50% 100%, 100% 100%);
+}
+
+/* Sonar rings */
+.c-sonar {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid #00ff9f;
+  pointer-events: none;
+  animation: sonarExpand 2.5s ease-out infinite;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+}
+.c-sonar:nth-child(1) { animation-delay: 0s; }
+.c-sonar:nth-child(2) { animation-delay: 0.5s; }
+.c-sonar:nth-child(3) { animation-delay: 1s; }
+
+@keyframes sonarExpand {
+  0% { width: 0; height: 0; opacity: 0.9; border-color: #00ff9f; }
+  100% { width: 600px; height: 600px; opacity: 0; border-color: #00ff9f00; margin-left: -300px; margin-top: -300px; }
+}
+
+/* Items briefly revealed by sonar */
+.c-gem {
+  position: absolute;
+  font-size: 1.4em;
+  opacity: 0;
+  animation: gemReveal 2.5s ease-out infinite;
+}
+@keyframes gemReveal {
+  0%, 100% { opacity: 0; }
+  15%, 35% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.g1 { left: 25%; top: 40%; animation-delay: 0.2s; }
+.g2 { right: 25%; top: 30%; animation-delay: 0.6s; }
+.g3 { left: 40%; bottom: 30%; animation-delay: 1s; }
+
+/* Player dot */
+.c-player {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px; height: 12px;
+  background: #00ff9f;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #00ff9f, 0 0 30px #00ff9f55;
+  z-index: 10;
+}
+
+/* Danger zone — revealed wall */
+.c-danger {
+  position: absolute;
+  right: 28%; top: 55%;
+  width: 40px; height: 40px;
+  background: #ff003340;
+  border: 1px solid #ff0033;
+  border-radius: 6px;
+  opacity: 0;
+  animation: dangerReveal 2.5s ease-out infinite;
+  animation-delay: 0.8s;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1em;
+}
+@keyframes dangerReveal {
+  0%, 100% { opacity: 0; }
+  25%, 40% { opacity: 1; }
+  55% { opacity: 0; }
+}
+
+/* Tap hint */
+.c-tap-hint {
+  position: absolute;
+  bottom: 20px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.65em;
+  color: #00ff9f55;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  animation: blink 1.5s ease-in-out infinite;
+}
+@keyframes blink {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+/* Dark border over everything for realism */
+.c-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.85) 100%);
+  z-index: 5;
+}
+
+/* ─── CARD INFO ─── */
+.info { padding: 28px; }
+
+.concept-num {
+  font-size: 0.68em;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.concept-name {
+  font-size: 2em;
+  font-weight: 800;
+  margin-bottom: 4px;
+  letter-spacing: -0.02em;
+}
+
+.concept-name-en {
+  font-size: 0.82em;
+  margin-bottom: 18px;
+  opacity: 0.5;
+  letter-spacing: 0.05em;
+}
+
+.concept-hook {
+  font-size: 1em;
+  font-weight: 600;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.concept-body {
+  font-size: 0.85em;
+  color: #888;
+  line-height: 1.7;
+  margin-bottom: 22px;
+}
+
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag {
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 0.72em;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+/* Color schemes per concept */
+.card-a { border-color: #6c63ff33; }
+.card-a .concept-num { color: #6c63ff; }
+.card-a .concept-name { color: #fff; }
+.card-a .concept-hook { color: #00f5d4; }
+.card-a .tag { background: #6c63ff22; color: #6c63ff; border: 1px solid #6c63ff44; }
+
+.card-b { border-color: #ff6b9d33; }
+.card-b .concept-num { color: #ff6b9d; }
+.card-b .concept-name { color: #1a0010; }
+.card-b .concept-hook { color: #845ec2; }
+.card-b .info { background: #fff8f2; }
+.card-b .concept-name-en, .card-b .concept-body { color: #88668899; }
+.card-b .tag { background: #ff6b9d22; color: #845ec2; border: 1px solid #845ec244; }
+
+.card-c { border-color: #00ff9f22; }
+.card-c .concept-num { color: #00ff9f; }
+.card-c .concept-name { color: #fff; }
+.card-c .concept-hook { color: #00ff9f; }
+.card-c .tag { background: #00ff9f11; color: #00ff9f; border: 1px solid #00ff9f33; }
+
+/* ─── FOOTER ─── */
+.footer {
+  text-align: center;
+  padding: 40px 20px 60px;
+  border-top: 1px solid #1a1a2e;
+  color: #333;
+  font-size: 0.85em;
+  line-height: 1.7;
+}
+.footer strong { color: #555; }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 600px) {
+  .header { padding: 40px 20px 32px; }
+  .grid { padding: 24px 12px 60px; }
+  .mock { height: 260px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="badge">Game Concept Pitch — 2026.02.27</div>
+  <h1>"엄청 재미없다" 이후 —<br><span>3가지 새 방향 제안</span></h1>
+  <p>이전 동물 카드게임의 실패 원인을 분석하고,<br>완전히 다른 방향 3종을 제안합니다. 골라주세요.</p>
+</div>
+
+<div class="grid">
+
+  <!-- ─── CONCEPT A ─── -->
+  <div class="card card-a">
+    <div class="mock mock-a">
+      <div class="a-grid"></div>
+
+      <div class="a-enemy e1">👾</div>
+      <div class="a-enemy e2">🔺</div>
+      <div class="a-enemy e3">👾</div>
+      <div class="a-enemy e4">⬟</div>
+
+      <div class="a-bullet b1"></div>
+      <div class="a-bullet b2"></div>
+      <div class="a-bullet b3"></div>
+
+      <div class="a-player"></div>
+
+      <div class="a-score">WAVE <span>07</span></div>
+      <div class="a-bar"><div class="a-bar-fill"></div></div>
+    </div>
+    <div class="info">
+      <div class="concept-num">CONCEPT A · 액션</div>
+      <div class="concept-name">생존자</div>
+      <div class="concept-name-en">Survivor</div>
+      <div class="concept-hook">탭할수록 강해진다. 오래 버틸수록 더 많이 쏜다.</div>
+      <div class="concept-body">
+        화면 아무데나 탭 → 그 방향으로 총알 발사.<br>
+        몬스터를 처치하면 파워업 획득.<br>
+        웨이브가 거듭될수록 화면이 카오스가 된다.<br><br>
+        로그라이트 요소: 30초마다 업그레이드 3종 중 선택.<br>
+        "관통", "범위폭발", "시간감속" 등 조합이 핵심.
+      </div>
+      <div class="tags">
+        <span class="tag">즉각적인 재미</span>
+        <span class="tag">탭 한 번으로 시작</span>
+        <span class="tag">네온 다크</span>
+        <span class="tag">Vampire Survivors류</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── CONCEPT B ─── -->
+  <div class="card card-b">
+    <div class="mock mock-b">
+      <div class="b-merge-hint"></div>
+      <div class="b-arrow">+</div>
+
+      <div class="b-bubble bb1">🍓</div>
+      <div class="b-bubble bb2">🍓</div>
+      <div class="b-bubble bb3">🍇</div>
+      <div class="b-bubble bb4">🌟</div>
+      <div class="b-bubble bb5">🌟</div>
+      <div class="b-bubble bb6">🍀</div>
+      <div class="b-bubble bb7">🔵</div>
+      <div class="b-bubble bb8">🔵</div>
+      <div class="b-bubble bb9">🍎</div>
+
+      <div class="b-score-badge">Lv.3 🍓</div>
+    </div>
+    <div class="info">
+      <div class="concept-num">CONCEPT B · 캐주얼</div>
+      <div class="concept-name">모아모아</div>
+      <div class="concept-name-en">Gather & Merge</div>
+      <div class="concept-hook">같은 걸 합치면 더 큰 게 된다. 단순하지만 멈출 수 없다.</div>
+      <div class="concept-body">
+        화면에 랜덤한 아이템이 나타난다.<br>
+        같은 종류 2개를 탭하면 합쳐져 더 강한 걸로 진화.<br>
+        일정 단계까지 올리면 챌린지 클리어.<br><br>
+        로그라이트 요소: 클리어마다 "특수 아이템" 1개 등장.<br>
+        어떤 조합을 키울지 전략이 생긴다.
+      </div>
+      <div class="tags">
+        <span class="tag">남녀노소 OK</span>
+        <span class="tag">밝고 귀여움</span>
+        <span class="tag">머지 드래곤류</span>
+        <span class="tag">파스텔 컬러</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── CONCEPT C ─── -->
+  <div class="card card-c">
+    <div class="mock mock-c">
+      <div class="c-cave">
+        <div class="c-wall-top"></div>
+        <div class="c-wall-bot"></div>
+        <div class="c-wall-left"></div>
+        <div class="c-wall-right"></div>
+      </div>
+
+      <div class="c-sonar"></div>
+      <div class="c-sonar"></div>
+      <div class="c-sonar"></div>
+
+      <div class="c-gem g1">💎</div>
+      <div class="c-gem g2">⭐</div>
+      <div class="c-gem g3">🔮</div>
+      <div class="c-danger">⚠️</div>
+
+      <div class="c-vignette"></div>
+      <div class="c-player"></div>
+      <div class="c-tap-hint">탭 → 메아리 발사</div>
+    </div>
+    <div class="info">
+      <div class="concept-num">CONCEPT C · 탐험</div>
+      <div class="concept-name">메아리</div>
+      <div class="concept-name-en">Echo</div>
+      <div class="concept-hook">어둠 속을 탐험한다. 탭하면 잠깐, 세상이 보인다.</div>
+      <div class="concept-body">
+        화면은 완전한 어둠. 탭하면 소나(음파)가 퍼지며<br>
+        0.5초 동안 동굴 내부가 드러난다.<br>
+        보석을 먹고, 함정을 피하고, 출구를 찾는다.<br><br>
+        로그라이트 요소: 동굴이 매번 랜덤 생성.<br>
+        "넓은 소나", "2번 메아리", "X레이" 등 능력 선택.
+      </div>
+      <div class="tags">
+        <span class="tag">독창적</span>
+        <span class="tag">긴장감</span>
+        <span class="tag">다크 미스터리</span>
+        <span class="tag">Monument Valley류</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <strong>이전 게임 실패 분석:</strong><br>
+  카드 효과가 텍스트 위주 → 직관성 부족 / 첫 3분 안에 "아하!" 없음 / 시각적 게임감(game feel) 부재<br><br>
+  3가지 모두 공통: 탭 한 번으로 바로 이해됨 · 즉각적인 시각 피드백 · 로그라이트 반복 재미<br><br>
+  <strong>A, B, C 중 마음에 드는 방향을 알려주세요 →</strong> 바로 본격 제작 시작합니다
+</div>
+
+</body>
+</html>

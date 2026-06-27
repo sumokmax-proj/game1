@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PULSE — Sound Lab</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background:#000;
+  color:#fff;
+  font-family:monospace;
+  padding:36px 24px;
+  min-height:100vh;
+}
+h1 { font-size:22px; letter-spacing:0.15em; margin-bottom:4px; }
+.sub { color:#444; font-size:12px; margin-bottom:48px; }
+
+/* ── iOS UNLOCK OVERLAY ── */
+#unlock-overlay {
+  position:fixed; inset:0;
+  background:#000;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  z-index:999;
+  cursor:pointer;
+  gap:16px;
+}
+#unlock-overlay h2 {
+  font-size:18px;
+  letter-spacing:0.2em;
+  color:#fff;
+}
+#unlock-overlay p {
+  font-size:13px;
+  color:#444;
+}
+#unlock-pulse {
+  width:60px; height:60px;
+  border:1px solid #333;
+  border-radius:50%;
+  animation:unlockPulse 1.4s ease-out infinite;
+}
+@keyframes unlockPulse {
+  0%   { transform:scale(0.9); border-color:#555; }
+  50%  { transform:scale(1.1); border-color:#888; }
+  100% { transform:scale(0.9); border-color:#555; }
+}
+#unlock-overlay.hidden { display:none; }
+
+/* ── STATUS BAR ── */
+#audio-status {
+  display:inline-block;
+  font-size:11px;
+  padding:3px 10px;
+  border-radius:2px;
+  margin-bottom:40px;
+  background:#0a0a0a;
+  border:1px solid #1a1a1a;
+  color:#444;
+}
+#audio-status.ok { border-color:#00ffaa44; color:#00ffaa; }
+
+.section { margin-bottom:48px; }
+.section-title {
+  font-size:11px;
+  color:#444;
+  letter-spacing:0.25em;
+  text-transform:uppercase;
+  border-bottom:1px solid #1a1a1a;
+  padding-bottom:10px;
+  margin-bottom:24px;
+}
+
+.variants { display:flex; flex-direction:column; gap:20px; }
+.variant { display:flex; align-items:flex-start; gap:20px; }
+.variant-meta { flex:1; }
+.variant-name { font-size:15px; margin-bottom:4px; }
+.variant-desc { font-size:11px; color:#444; line-height:1.6; }
+
+.btn {
+  background:#0a0a0a;
+  border:1px solid #222;
+  color:#888;
+  padding:12px 24px;
+  font-family:monospace;
+  font-size:13px;
+  cursor:pointer;
+  border-radius:3px;
+  transition:all 0.12s;
+  white-space:nowrap;
+  flex-shrink:0;
+  /* important for iOS tap */
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.btn:active { background:#111; border-color:#555; color:#fff; }
+.btn.active { border-color:#00ffaa; color:#00ffaa; }
+.btn.red.active { border-color:#ff0044; color:#ff0044; }
+
+.spacer { height:1px; background:#111; margin:8px 0; }
+
+.note {
+  background:#0a0a0a;
+  border:1px solid #1a1a1a;
+  border-radius:4px;
+  padding:14px 18px;
+  font-size:12px;
+  color:#444;
+  line-height:1.8;
+  margin-top:32px;
+}
+.note span { color:#666; }
+</style>
+</head>
+<body>
+
+<!-- iOS requires explicit user gesture to unlock Web Audio -->
+<div id="unlock-overlay" onclick="unlockAudio()">
+  <div id="unlock-pulse"></div>
+  <h2>TAP TO ENABLE AUDIO</h2>
+  <p>iOS / mobile requires a tap first</p>
+  <p id="ios-hint" style="margin-top:20px; font-size:11px; color:#333; line-height:1.8; text-align:center;">
+    iPhone: make sure the<br>
+    <span style="color:#555;">side silent switch is OFF</span><br>
+    (no orange = sound on)
+  </p>
+</div>
+
+<h1>PULSE — Sound Lab</h1>
+<div id="audio-status">audio: locked</div>
+<div class="sub">Web Audio API · no files · all synthesized in-browser</div>
+
+<!-- ══ SONAR PING ══ -->
+<div class="section">
+  <div class="section-title">01 — Sonar Ping (the main mechanic sound)</div>
+  <div class="variants">
+
+    <div class="variant">
+      <div class="variant-meta">
+        <div class="variant-name">A &nbsp;·&nbsp; Clean</div>
+        <div class="variant-desc">
+          Classic submarine sonar. Clear, clinical, cold.<br>
+          1000Hz → 600Hz · 1.0s decay
+        </div>
+      </div>
+      <button class="btn" id="btn-pingA" ontouchend="handleBtn(event,'pingA')" onclick="handleBtn(event,'pingA')">▶ play</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="variant">
+      <div class="variant-meta">
+        <div class="variant-name">B &nbsp;·&nbsp; Pulse <span style="color:#555;font-size:11px">— recommended</span></div>
+        <div class="variant-desc">
+          Two oscillators 3Hz apart → creates a "beating" interference.<br>
+          Feels alive and slightly wrong. Delay tail for depth.<br>
+          700Hz → 350Hz · 1.5s decay
+        </div>
+      </div>
+      <button class="btn" id="btn-pingB" ontouchend="handleBtn(event,'pingB')" onclick="handleBtn(event,'pingB')">▶ play</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="variant">
+      <div class="variant-meta">
+        <div class="variant-name">C &nbsp;·&nbsp; Abyss</div>
+        <div class="variant-desc">
+          Triangle wave + noise hit + heavy filter. Murky, dead, no clear pitch.<br>
+          250Hz → 70Hz · 3.0s slow decay
+        </div>
+      </div>
+      <button class="btn" id="btn-pingC" ontouchend="handleBtn(event,'pingC')" onclick="handleBtn(event,'pingC')">▶ play</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ AMBIENT DRONE ══ -->
+<div class="section">
+  <div class="section-title">02 — Ambient Drone (background tension, loops forever)</div>
+  <div class="variants">
+    <div class="variant">
+      <div class="variant-meta">
+        <div class="variant-name">Drone &nbsp;·&nbsp; Low Hum</div>
+        <div class="variant-desc">
+          55Hz + 110Hz + 165Hz, slightly detuned between layers.<br>
+          Creates a subtle shimmer. Fades in/out slowly.
+        </div>
+      </div>
+      <button class="btn" id="btn-drone" ontouchend="handleBtn(event,'drone')" onclick="handleBtn(event,'drone')">▶ start</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ HEARTBEAT ══ -->
+<div class="section">
+  <div class="section-title">03 — Heartbeat (entity getting closer)</div>
+  <div class="variants">
+    <div class="variant">
+      <div class="variant-meta">
+        <div class="variant-name">Heartbeat &nbsp;·&nbsp; Accelerating</div>
+        <div class="variant-desc">
+          Simulates BPM increasing as entity approaches.<br>
+          Slow (60bpm) → Fast (140bpm) over 5 seconds.
+        </div>
+      </div>
+      <button class="btn" id="btn-hb" ontouchend="handleBtn(event,'heartbeat')" onclick="handleBtn(event,'heartbeat')">▶ play</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EVENTS ══ -->
+<div class="section">
+  <div class="section-title">04 — Events</div>
+  <div class="variants">
+
+    <div class="variant">
+      <div class="variant-meta">
+        <div class="variant-name">Game Over &nbsp;·&nbsp; Collapse</div>
+        <div class="variant-desc">
+          Drone tones slowly descending into silence. Despair, not impact.<br>
+          ~5 seconds. Like the world losing power.
+        </div>
+      </div>
+      <button class="btn red" id="btn-gameover" ontouchend="handleBtn(event,'gameover')" onclick="handleBtn(event,'gameover')">▶ play</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="variant">
+      <div class="variant-meta">
+        <div class="variant-name">Escaped &nbsp;·&nbsp; Relief</div>
+        <div class="variant-desc">Rising tone sweep. Brief, not triumphant — more like exhaling.</div>
+      </div>
+      <button class="btn" id="btn-escaped" ontouchend="handleBtn(event,'escaped')" onclick="handleBtn(event,'escaped')">▶ play</button>
+    </div>
+
+  </div>
+</div>
+
+<div class="note">
+  <span>How to give feedback:</span><br>
+  "Ping A is good but too bright"<br>
+  "Drone feels right, but quieter"<br>
+  "Heartbeat needs to be scarier"<br>
+  → I'll tune the numbers and re-deploy.
+</div>
+
+<script>
+// ════════════════════════════════════════════════════
+//  AUDIO CONTEXT — iOS-safe init
+//  iOS/Chrome requires AudioContext to be created AND
+//  resumed inside a synchronous user gesture handler.
+// ════════════════════════════════════════════════════
+let AC = null;
+
+function unlockAudio() {
+  if (AC) return;
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+
+  // Play a silent buffer — fully unlocks iOS audio engine
+  const buf = AC.createBuffer(1, 1, 22050);
+  const src = AC.createBufferSource();
+  src.buffer = buf;
+  src.connect(AC.destination);
+  src.start(0);
+
+  // Resume in case it starts suspended
+  if (AC.state === 'suspended') AC.resume();
+
+  document.getElementById('unlock-overlay').classList.add('hidden');
+  const st = document.getElementById('audio-status');
+  st.textContent = 'audio: ready';
+  st.classList.add('ok');
+}
+
+function getAC() {
+  if (!AC) unlockAudio(); // fallback for PC (no overlay needed)
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+
+// ── single dispatcher — prevents touchend + click double-fire ──
+let lastFired = 0;
+function handleBtn(e, name) {
+  e.preventDefault();
+  const now = Date.now();
+  if (now - lastFired < 300) return; // debounce
+  lastFired = now;
+
+  const actions = {
+    pingA:     () => pingA(document.getElementById('btn-pingA')),
+    pingB:     () => pingB(document.getElementById('btn-pingB')),
+    pingC:     () => pingC(document.getElementById('btn-pingC')),
+    drone:     () => toggleDrone(document.getElementById('btn-drone')),
+    heartbeat: () => testHeartbeat(document.getElementById('btn-hb')),
+    gameover:  () => playGameOver(document.getElementById('btn-gameover')),
+    escaped:   () => playEscaped(document.getElementById('btn-escaped')),
+  };
+  actions[name]?.();
+}
+
+function flash(btn) {
+  btn.classList.add('active');
+  setTimeout(() => btn.classList.remove('active'), 800);
+}
+
+// ════════════════════════════════════
+//  01 — SONAR PING VARIANTS
+// ════════════════════════════════════
+
+function pingA(btn) {
+  const ac = getAC();
+  const osc  = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.connect(gain);
+  gain.connect(ac.destination);
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(1000, ac.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(600, ac.currentTime + 0.6);
+
+  gain.gain.setValueAtTime(0.35, ac.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 1.0);
+
+  osc.start(ac.currentTime);
+  osc.stop(ac.currentTime + 1.0);
+  flash(btn);
+}
+
+function pingB(btn) {
+  const ac = getAC();
+
+  const delay     = ac.createDelay(1.0);
+  const delayGain = ac.createGain();
+  delay.delayTime.value = 0.28;
+  delayGain.gain.value  = 0.18;
+  delay.connect(delayGain);
+  delayGain.connect(ac.destination);
+
+  function makeOsc(freq, detuneHz) {
+    const osc  = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    gain.connect(delay);
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq + detuneHz, ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime((freq + detuneHz) * 0.5, ac.currentTime + 0.9);
+
+    gain.gain.setValueAtTime(0.22, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 1.5);
+
+    osc.start(ac.currentTime);
+    osc.stop(ac.currentTime + 1.6);
+  }
+
+  makeOsc(700, 0);
+  makeOsc(700, 3);
+  flash(btn);
+}
+
+function pingC(btn) {
+  const ac = getAC();
+
+  // ── 1. Triangle tone: heavy, less harmonic than sine
+  const osc    = ac.createOscillator();
+  const filter = ac.createBiquadFilter();
+  const gain   = ac.createGain();
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ac.destination);
+
+  // Aggressive low-pass kills the brightness
+  filter.type            = 'lowpass';
+  filter.frequency.value = 200;
+  filter.Q.value         = 1.5; // low Q = muffled, not resonant
+
+  osc.type = 'triangle'; // triangle has odd harmonics → heavier, less musical
+  osc.frequency.setValueAtTime(250, ac.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(70, ac.currentTime + 1.5);
+
+  gain.gain.setValueAtTime(0.55, ac.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 3.0);
+
+  osc.start(ac.currentTime);
+  osc.stop(ac.currentTime + 3.1);
+
+  // ── 2. Short noise burst at attack: physical thud feeling
+  const bufSize = Math.floor(ac.sampleRate * 0.06);
+  const buf     = ac.createBuffer(1, bufSize, ac.sampleRate);
+  const data    = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+
+  const noise  = ac.createBufferSource();
+  const noiseF = ac.createBiquadFilter();
+  const noiseG = ac.createGain();
+  noise.buffer       = buf;
+  noiseF.type        = 'lowpass';
+  noiseF.frequency.value = 180; // only low rumble, no hiss
+  noiseG.gain.setValueAtTime(0.35, ac.currentTime);
+  noiseG.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.08);
+  noise.connect(noiseF);
+  noiseF.connect(noiseG);
+  noiseG.connect(ac.destination);
+  noise.start(ac.currentTime);
+
+  flash(btn);
+}
+
+// ════════════════════════════════════
+//  02 — AMBIENT DRONE
+// ════════════════════════════════════
+let droneOscs   = null;
+let droneMaster = null;
+
+function toggleDrone(btn) {
+  if (droneOscs) {
+    const ac = getAC();
+    droneMaster.gain.linearRampToValueAtTime(0, ac.currentTime + 1.2);
+    setTimeout(() => {
+      droneOscs.forEach(o => { try { o.stop(); } catch(e){} });
+      droneOscs   = null;
+      droneMaster = null;
+    }, 1300);
+    btn.textContent = '▶ start';
+    btn.classList.remove('active');
+  } else {
+    const ac = getAC();
+    droneMaster = ac.createGain();
+    droneMaster.gain.setValueAtTime(0, ac.currentTime);
+    droneMaster.gain.linearRampToValueAtTime(1, ac.currentTime + 2.0);
+    droneMaster.connect(ac.destination);
+
+    const layers = [
+      { f: 55.0,  g: 0.18 },
+      { f: 55.4,  g: 0.12 },
+      { f: 110.0, g: 0.08 },
+      { f: 110.5, g: 0.06 },
+      { f: 165.2, g: 0.04 },
+    ];
+
+    droneOscs = layers.map(({ f, g }) => {
+      const osc  = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type            = 'sine';
+      osc.frequency.value = f;
+      gain.gain.value     = g;
+      osc.connect(gain);
+      gain.connect(droneMaster);
+      osc.start();
+      return osc;
+    });
+
+    btn.textContent = '■ stop';
+    btn.classList.add('active');
+  }
+}
+
+// ════════════════════════════════════
+//  03 — HEARTBEAT
+// ════════════════════════════════════
+function testHeartbeat(btn) {
+  const ac = getAC();
+  flash(btn);
+
+  let beatTime = ac.currentTime + 0.05;
+  const totalDur = 5.0;
+  const startTime = beatTime;
+
+  function scheduleBeat(t) {
+    if (t - startTime > totalDur) return;
+
+    const progress = (t - startTime) / totalDur;
+    const bpm      = 60 + progress * 80;
+    const interval = 60 / bpm;
+
+    for (const offset of [0, 0.12]) {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      const f = ac.createBiquadFilter();
+      f.type             = 'lowpass';
+      f.frequency.value  = 150;
+      o.connect(f);
+      f.connect(g);
+      g.connect(ac.destination);
+
+      o.type = 'sine';
+      o.frequency.setValueAtTime(80, t + offset);
+      o.frequency.exponentialRampToValueAtTime(40, t + offset + 0.08);
+
+      g.gain.setValueAtTime(0, t + offset);
+      g.gain.linearRampToValueAtTime(0.6, t + offset + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.12);
+
+      o.start(t + offset);
+      o.stop(t + offset + 0.15);
+    }
+
+    const next = t + interval;
+    const delay = Math.max(0, (next - ac.currentTime - 0.05) * 1000);
+    setTimeout(() => scheduleBeat(next), delay);
+  }
+
+  scheduleBeat(beatTime);
+}
+
+// ════════════════════════════════════
+//  04 — EVENTS
+// ════════════════════════════════════
+function playGameOver(btn) {
+  const ac  = getAC();
+  const DUR = 5.2;
+
+  // Master envelope: quick hit, then long slow fade into nothing
+  const master = ac.createGain();
+  master.connect(ac.destination);
+  master.gain.setValueAtTime(0,   ac.currentTime);
+  master.gain.linearRampToValueAtTime(1, ac.currentTime + 0.08); // instant thud
+  master.gain.setValueAtTime(1,   ac.currentTime + 0.3);
+  master.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + DUR);
+
+  // Drone layers — same frequencies as the drone hum, but slowly collapsing
+  // Each tone descends and the slight detuning creates a sick, failing feeling
+  const layers = [
+    { f1: 55.0, f2: 22.0, g: 0.22 },
+    { f1: 55.6, f2: 22.3, g: 0.16 }, // slightly detuned → beating as it falls
+    { f1: 110.0, f2: 44.0, g: 0.10 },
+    { f1: 110.7, f2: 44.3, g: 0.07 },
+    { f1: 165.0, f2: 60.0, g: 0.05 },
+  ];
+
+  for (const { f1, f2, g } of layers) {
+    const osc  = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sine';
+    // Slow exponential descent: like power draining away
+    osc.frequency.setValueAtTime(f1, ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(f2, ac.currentTime + DUR * 0.8);
+    gain.gain.value = g;
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start(ac.currentTime);
+    osc.stop(ac.currentTime + DUR + 0.1);
+  }
+
+  // Sub-bass thud at the very start — the moment of impact
+  const thud  = ac.createOscillator();
+  const thudG = ac.createGain();
+  thud.type = 'sine';
+  thud.frequency.setValueAtTime(90, ac.currentTime);
+  thud.frequency.exponentialRampToValueAtTime(25, ac.currentTime + 0.25);
+  thudG.gain.setValueAtTime(0.7, ac.currentTime);
+  thudG.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.3);
+  thud.connect(thudG);
+  thudG.connect(ac.destination); // bypass master — always hits hard
+  thud.start(ac.currentTime);
+  thud.stop(ac.currentTime + 0.35);
+
+  // Low rumble noise underneath — like static filling the silence
+  const nBuf  = ac.createBuffer(1, Math.floor(ac.sampleRate * DUR), ac.sampleRate);
+  const nData = nBuf.getChannelData(0);
+  for (let i = 0; i < nData.length; i++) nData[i] = Math.random() * 2 - 1;
+
+  const nSrc  = ac.createBufferSource();
+  const nFilt = ac.createBiquadFilter();
+  const nGain = ac.createGain();
+  nSrc.buffer        = nBuf;
+  nFilt.type         = 'lowpass';
+  nFilt.frequency.value = 90;
+  nGain.gain.value   = 0.08;
+  nSrc.connect(nFilt);
+  nFilt.connect(nGain);
+  nGain.connect(master);
+  nSrc.start(ac.currentTime);
+
+  btn.classList.add('active');
+  setTimeout(() => btn.classList.remove('active'), DUR * 1000);
+}
+
+function playEscaped(btn) {
+  const ac = getAC();
+
+  const tones = [
+    { f1: 300, f2: 600, t: 0,    dur: 1.2 },
+    { f1: 500, f2: 800, t: 0.15, dur: 0.9 },
+  ];
+
+  for (const { f1, f2, t, dur } of tones) {
+    const osc  = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f1, ac.currentTime + t);
+    osc.frequency.exponentialRampToValueAtTime(f2, ac.currentTime + t + dur * 0.6);
+    gain.gain.setValueAtTime(0.18, ac.currentTime + t);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + dur);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(ac.currentTime + t);
+    osc.stop(ac.currentTime + t + dur + 0.1);
+  }
+
+  flash(btn);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>소나 × 공포 — 4가지 컨셉</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: #060609;
+  color: #e0e0e0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+  min-height: 100vh;
+}
+
+/* ─── HEADER ─── */
+.header {
+  text-align: center;
+  padding: 64px 24px 48px;
+  border-bottom: 1px solid #111122;
+}
+.eyebrow { font-size: 0.7em; letter-spacing: 0.3em; color: #333; text-transform: uppercase; margin-bottom: 14px; }
+.header h1 { font-size: clamp(1.8em, 5vw, 2.8em); font-weight: 800; margin-bottom: 12px; line-height: 1.1; }
+.header h1 em { font-style: normal; }
+.header p { color: #444; font-size: 0.88em; line-height: 1.7; max-width: 540px; margin: 0 auto; }
+
+/* WHY SONAR box */
+.why-sonar {
+  max-width: 800px;
+  margin: 48px auto;
+  padding: 0 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.why-item {
+  background: #0d0d1a;
+  border: 1px solid #1a1a2e;
+  border-radius: 14px;
+  padding: 16px;
+}
+.why-icon { font-size: 1.4em; margin-bottom: 8px; }
+.why-title { font-size: 0.85em; font-weight: 700; margin-bottom: 4px; }
+.why-desc { font-size: 0.75em; color: #555; line-height: 1.5; }
+
+/* ─── SANITY EXPLANATION ─── */
+.sanity-explain {
+  max-width: 900px;
+  margin: 0 auto 60px;
+  padding: 0 28px;
+}
+.sanity-explain h2 { font-size: 1.2em; font-weight: 700; margin-bottom: 24px; }
+.sanity-explain h2 em { font-style: normal; color: #a855f7; }
+.sanity-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 3px;
+}
+.sanity-level {
+  border-radius: 14px;
+  overflow: hidden;
+}
+.sl-screen {
+  height: 120px;
+  position: relative;
+  overflow: hidden;
+}
+.sl-info {
+  padding: 14px;
+}
+.sl-pct { font-size: 1.4em; font-weight: 800; }
+.sl-label { font-size: 0.7em; color: #555; margin-bottom: 6px; }
+.sl-desc { font-size: 0.75em; line-height: 1.5; }
+
+/* Sanity level screens */
+.sl-100 { background: #000; }
+.sl-60 { background: #000; }
+.sl-30 { background: #000; }
+.sl-0 { background: #000; }
+
+/* Sonar rings for sanity levels */
+.sl-ring {
+  position: absolute;
+  border-radius: 50%;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* ─── CONCEPT CARDS ─── */
+.concepts {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 0 24px 80px;
+}
+.concepts h2 {
+  font-size: 1.2em; font-weight: 700;
+  margin-bottom: 32px;
+  color: #666;
+  letter-spacing: 0.05em;
+}
+
+.concept-row {
+  margin-bottom: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+@media (max-width: 860px) { .concept-row { grid-template-columns: 1fr; } }
+
+.concept-card {
+  border-radius: 20px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  min-height: 400px;
+  transition: transform 0.3s;
+}
+.concept-card:hover { transform: translateY(-3px); }
+@media (max-width: 600px) { .concept-card { grid-template-columns: 1fr; } }
+
+/* ─── PHONE MOCKUP (inline) ─── */
+.phone-mock {
+  width: 280px;
+  height: 100%;
+  min-height: 400px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* ─── CARD INFO ─── */
+.card-info {
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  justify-content: center;
+}
+.card-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.68em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1px solid;
+  width: fit-content;
+}
+.card-title { font-size: 1.9em; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.card-title-en { font-size: 0.78em; margin-top: 2px; }
+.card-hook { font-size: 0.92em; font-weight: 600; line-height: 1.5; }
+.card-desc { font-size: 0.82em; color: #666; line-height: 1.7; }
+.card-twist {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.8em;
+  line-height: 1.6;
+}
+.card-twist .twist-label { font-weight: 700; margin-bottom: 3px; font-size: 0.85em; }
+.card-features { display: flex; flex-direction: column; gap: 4px; }
+.card-features span {
+  font-size: 0.76em; color: #555;
+  padding-left: 14px; position: relative;
+}
+.card-features span::before { content: '→'; position: absolute; left: 0; color: #333; }
+
+/* ═══════════════════════════════
+   CONCEPT A: 심해의 것 (Deep Sea)
+═══════════════════════════════ */
+.ca { background: #000; }
+.ca .phone-mock { background: linear-gradient(180deg, #000510 0%, #000a20 100%); }
+.ca .card-info { background: #000814; }
+.ca .card-badge { color: #00aaff; border-color: #00aaff33; background: #00aaff0d; }
+.ca .card-title { color: #00ccff; }
+.ca .card-title-en { color: #00aaff55; }
+.ca .card-hook { color: #88ddff; }
+.ca .card-twist { background: #00aaff0d; border-left: 2px solid #00aaff33; }
+.ca .twist-label { color: #00aaff; }
+
+/* Sonar rings — deep sea blue */
+.ring-a {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  animation: ringExpand 3s ease-out infinite;
+}
+.ring-a-1 { border-color: #00aaff88; animation-delay: 0s; }
+.ring-a-2 { border-color: #00aaff44; animation-delay: 0.4s; }
+.ring-a-3 { border-color: #00aaff22; animation-delay: 0.8s; }
+@keyframes ringExpand {
+  0% { width: 0; height: 0; margin-left: 0; margin-top: 0; opacity: 0.9; }
+  100% { width: 600px; height: 600px; margin-left: -300px; margin-top: -300px; opacity: 0; }
+}
+
+/* Wall blips (briefly revealed) */
+.wall-blip {
+  position: absolute;
+  background: #00aaff;
+  border-radius: 1px;
+  opacity: 0;
+  animation: blipReveal 3s ease-out infinite;
+}
+@keyframes blipReveal {
+  0%, 100% { opacity: 0; }
+  8%, 22% { opacity: 1; }
+  35% { opacity: 0; }
+}
+
+/* Entity blip — the creature */
+.entity-blip {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  animation: entityBlip 3s ease-out infinite;
+}
+@keyframes entityBlip {
+  0%, 100% { opacity: 0; }
+  10%, 20% { opacity: 1; }
+  28% { opacity: 0; }
+}
+
+/* Player dot */
+.player-center {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+}
+.p-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  animation: pDotPulse 2s ease-in-out infinite;
+}
+@keyframes pDotPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+}
+
+/* UI elements */
+.mock-ui-top {
+  position: absolute; top: 16px; left: 0; right: 0;
+  padding: 0 16px;
+  display: flex; justify-content: space-between; align-items: center;
+  z-index: 30;
+}
+.mock-ui-bot {
+  position: absolute; bottom: 16px; left: 0; right: 0;
+  padding: 0 16px;
+  display: flex; justify-content: center; align-items: center;
+  gap: 12px;
+  z-index: 30;
+}
+
+.sanity-bar-wrap { }
+.sb-label { font-size: 0.45em; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 3px; }
+.sb-bar { width: 60px; height: 3px; background: #111; border-radius: 2px; overflow: hidden; }
+.sb-fill { height: 100%; border-radius: 2px; transition: width 1s; }
+
+.tap-hint {
+  font-size: 0.5em; letter-spacing: 0.15em; text-transform: uppercase;
+  text-align: center;
+  animation: hintBlink 2s ease-in-out infinite;
+}
+@keyframes hintBlink { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.8; } }
+
+/* Vignette */
+.mock-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(0,0,0,0.8) 100%);
+  pointer-events: none; z-index: 10;
+}
+
+/* Exit marker */
+.exit-blip {
+  position: absolute;
+  opacity: 0;
+  animation: blipReveal 3s ease-out infinite;
+  animation-delay: 0.5s;
+  font-size: 0.8em;
+}
+
+/* ═══════════════════════════════
+   CONCEPT B: 공명 (Cosmic Void)
+═══════════════════════════════ */
+.cb { background: #000; }
+.cb .phone-mock { background: #000; }
+.cb .card-info { background: #040008; }
+.cb .card-badge { color: #a855f7; border-color: #a855f733; background: #a855f70d; }
+.cb .card-title { color: #c084fc; }
+.cb .card-title-en { color: #a855f755; }
+.cb .card-hook { color: #d8b4fe; }
+.cb .card-twist { background: #a855f70d; border-left: 2px solid #a855f733; }
+.cb .twist-label { color: #a855f7; }
+
+.ring-b {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  animation: ringExpand 4s ease-out infinite;
+}
+.ring-b-1 { border-color: #a855f788; animation-delay: 0s; }
+.ring-b-2 { border-color: #a855f744; animation-delay: 0.6s; }
+.ring-b-3 { border-color: #a855f722; animation-delay: 1.2s; }
+
+/* Stars */
+.b-star {
+  position: absolute;
+  width: 2px; height: 2px;
+  border-radius: 50%;
+  background: white;
+  opacity: 0;
+  animation: starReveal 4s ease-out infinite;
+}
+@keyframes starReveal {
+  0%, 100% { opacity: 0; }
+  8%, 25% { opacity: 0.7; }
+  35% { opacity: 0; }
+}
+
+/* The void entity */
+.void-entity {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  animation: voidBlip 4s ease-out infinite;
+  animation-delay: 0.2s;
+}
+@keyframes voidBlip {
+  0%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+  10%, 22% { opacity: 0.8; transform: translate(-50%, -50%) scale(1); }
+  30% { opacity: 0; }
+}
+
+/* Sanity distortion effect */
+.b-distort {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  animation: cosmicDistort 6s ease-in-out infinite;
+}
+@keyframes cosmicDistort {
+  0%, 100% { filter: none; }
+  50% { filter: hue-rotate(20deg) saturate(1.5); }
+}
+
+/* ═══════════════════════════════
+   CONCEPT C: 폐허 도시 (City)
+═══════════════════════════════ */
+.cc { background: #000; }
+.cc .phone-mock { background: #040400; }
+.cc .card-info { background: #060500; }
+.cc .card-badge { color: #ffaa00; border-color: #ffaa0033; background: #ffaa000d; }
+.cc .card-title { color: #ffcc44; }
+.cc .card-title-en { color: #ffaa0055; }
+.cc .card-hook { color: #ffe088; }
+.cc .card-twist { background: #ffaa000d; border-left: 2px solid #ffaa0033; }
+.cc .twist-label { color: #ffaa00; }
+
+.ring-c {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  animation: ringExpand 3.5s ease-out infinite;
+}
+.ring-c-1 { border-color: #ffaa0088; animation-delay: 0s; }
+.ring-c-2 { border-color: #ffaa0044; animation-delay: 0.5s; }
+.ring-c-3 { border-color: #ffaa0022; animation-delay: 1s; }
+
+/* Building outlines revealed by sonar */
+.building-blip {
+  position: absolute;
+  border: 1px solid #ffaa0066;
+  opacity: 0;
+  animation: blipReveal 3.5s ease-out infinite;
+}
+
+/* The figures (humanoid shapes) */
+.figure-blip {
+  position: absolute;
+  font-size: 0.9em;
+  opacity: 0;
+  filter: grayscale(1) brightness(0.5) sepia(1) hue-rotate(20deg);
+  animation: figureBlip 3.5s ease-out infinite;
+}
+@keyframes figureBlip {
+  0%, 100% { opacity: 0; }
+  10%, 22% { opacity: 0.9; }
+  28% { opacity: 0; }
+}
+
+/* Neon sign barely visible */
+.neon-trace {
+  position: absolute;
+  font-size: 0.55em;
+  opacity: 0;
+  animation: blipReveal 3.5s ease-out infinite;
+  animation-delay: 0.3s;
+}
+
+/* ═══════════════════════════════
+   CONCEPT D: 미지의 공간 (Minimal/Abstract)
+═══════════════════════════════ */
+.cd { background: #000; }
+.cd .phone-mock { background: #000; }
+.cd .card-info { background: #030303; }
+.cd .card-badge { color: #ff3366; border-color: #ff336633; background: #ff33660d; }
+.cd .card-title { color: #ff6688; }
+.cd .card-title-en { color: #ff336655; }
+.cd .card-hook { color: #ffaacc; }
+.cd .card-twist { background: #ff33660d; border-left: 2px solid #ff336633; }
+.cd .twist-label { color: #ff3366; }
+
+.ring-d {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  animation: ringExpand 2.5s ease-out infinite;
+}
+.ring-d-1 { border-color: #ff336688; animation-delay: 0s; animation-duration: 2.5s; }
+.ring-d-2 { border-color: #ff336644; animation-delay: 0.35s; animation-duration: 2.5s; }
+.ring-d-3 { border-color: #ff336622; animation-delay: 0.7s; animation-duration: 2.5s; }
+
+/* Geometric maze walls (abstract) */
+.maze-line {
+  position: absolute;
+  background: #ff336633;
+  opacity: 0;
+  animation: blipReveal 2.5s ease-out infinite;
+}
+
+/* The entity — a distorted humanoid shape */
+.d-entity {
+  position: absolute;
+  opacity: 0;
+  animation: dEntityPulse 2.5s ease-out infinite;
+  animation-delay: 0.15s;
+}
+@keyframes dEntityPulse {
+  0%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8) rotate(-5deg); }
+  10%, 22% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+  28% { opacity: 0; }
+}
+
+/* False blips (sanity effect) */
+.false-blip {
+  position: absolute;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: #ff3366;
+  opacity: 0;
+  animation: falseBlip 2.5s ease-out infinite;
+}
+@keyframes falseBlip {
+  0%, 100% { opacity: 0; }
+  12%, 20% { opacity: 0.6; }
+  25% { opacity: 0; }
+}
+
+/* ─── SANITY COMPARISON ─── */
+.sanity-section {
+  max-width: 900px;
+  margin: 60px auto;
+  padding: 0 28px 80px;
+}
+.sanity-section h2 { font-size: 1.2em; font-weight: 700; margin-bottom: 8px; }
+.sanity-section h2 em { font-style: normal; color: #a855f7; }
+.sanity-section .sub { font-size: 0.82em; color: #444; margin-bottom: 28px; line-height: 1.6; }
+.sanity-phones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 24px;
+}
+.s-phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.s-phone-label { font-size: 0.7em; letter-spacing: 0.15em; text-transform: uppercase; }
+.s-phone {
+  width: 160px; height: 280px;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 2px solid #111;
+  position: relative;
+  background: #000;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+
+/* Sanity 100% — clean sonar */
+.sp-100 { background: #000510; }
+/* Sonar is crisp, walls are clear */
+
+/* Sanity 60% — slight noise */
+.sp-60 { background: #040010; }
+/* Occasional false blips, slight color distortion */
+
+/* Sanity 20% — severe distortion */
+.sp-20 { background: #080008; }
+/* Many false blips, walls are uncertain, entity seen everywhere */
+
+/* Sanity 0% — game over screen */
+.sp-0 { background: #000; }
+
+/* Sonar rings (small, for sanity phones) */
+.spr { position: absolute; border-radius: 50%; left: 50%; top: 50%; transform: translate(-50%, -50%); animation: ringExpand 3s ease-out infinite; }
+
+/* Wall reveal dots */
+.wd { position: absolute; border-radius: 50%; opacity: 0; animation: blipReveal 3s ease-out infinite; }
+
+/* FOOTER */
+.rec-footer {
+  border-top: 1px solid #111122;
+  padding: 48px 28px 80px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.rec-footer h2 { font-size: 1.3em; font-weight: 800; margin-bottom: 20px; }
+.rec-footer h2 em { font-style: normal; color: #a855f7; }
+.rec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+.rec-item {
+  background: #0d0d1a;
+  border: 1px solid #1a1a2e;
+  border-radius: 14px;
+  padding: 18px;
+}
+.rec-item-title { font-size: 0.9em; font-weight: 700; margin-bottom: 6px; }
+.rec-item-desc { font-size: 0.78em; color: #555; line-height: 1.6; }
+
+/* Divider */
+.div { border: none; border-top: 1px solid #0d0d1a; margin: 0 28px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="eyebrow">Concept Refinement · 소나 × Sanity × 미지의 존재</div>
+  <h1 style="color:#fff;">소나로 <em style="color:#a855f7;">보면</em> 위험하다<br>안 보면 <em style="color:#ff3366;">더</em> 위험하다</h1>
+  <p>탭 한 번으로 주변이 잠깐 드러난다. 하지만 볼수록 이성을 잃는다.<br>
+  미지의 존재는 당신의 신호를 듣는다. 4가지 세계관으로 표현했습니다.</p>
+</div>
+
+<!-- WHY SONAR -->
+<div class="why-sonar">
+  <div class="why-item">
+    <div class="why-icon">📱</div>
+    <div class="why-title">모바일 최적화</div>
+    <div class="why-desc">탭 한 번 = 소나 발사. 드래그 불필요. 한 손 엄지로 완전 플레이.</div>
+  </div>
+  <div class="why-item">
+    <div class="why-icon">💥</div>
+    <div class="why-title">딜레마</div>
+    <div class="why-desc">탭하면 정보를 얻지만 존재가 신호를 듣는다. 탭하지 않으면 눈이 멀어진다.</div>
+  </div>
+  <div class="why-item">
+    <div class="why-icon">🧠</div>
+    <div class="why-title">Sanity 시스템</div>
+    <div class="why-desc">이성이 낮아지면 소나가 거짓말을 한다. 지도를 믿을 수 없게 된다.</div>
+  </div>
+  <div class="why-item">
+    <div class="why-icon">👁️</div>
+    <div class="why-title">미지의 존재</div>
+    <div class="why-desc">절대 직접 보이지 않는다. 소나에 왜곡된 형태로만 잠깐 나타난다.</div>
+  </div>
+</div>
+
+<hr class="div">
+
+<!-- CONCEPTS -->
+<div class="concepts">
+
+  <div class="concept-row">
+
+    <!-- ── CONCEPT A: 심해의 것 ── -->
+    <div class="concept-card ca">
+      <div class="phone-mock">
+        <!-- Sonar rings -->
+        <div class="ring-a ring-a-1"></div>
+        <div class="ring-a ring-a-2"></div>
+        <div class="ring-a ring-a-3"></div>
+        <!-- Wall blips (ocean floor topology) -->
+        <div class="wall-blip" style="left:15%;top:20%;width:40px;height:2px;animation-delay:0.05s;"></div>
+        <div class="wall-blip" style="left:60%;top:25%;width:30px;height:2px;animation-delay:0.1s;"></div>
+        <div class="wall-blip" style="left:10%;top:60%;width:2px;height:50px;animation-delay:0.08s;"></div>
+        <div class="wall-blip" style="right:10%;top:40%;width:2px;height:60px;animation-delay:0.12s;"></div>
+        <div class="wall-blip" style="left:30%;bottom:20%;width:80px;height:2px;animation-delay:0.06s;"></div>
+        <!-- Exit blip -->
+        <div class="exit-blip" style="left:75%;top:30%;color:#00aaff;animation-delay:0.4s;">🔵</div>
+        <!-- Entity: massive creature blip -->
+        <div class="entity-blip" style="left:20%;top:35%;width:80px;height:30px;background:radial-gradient(ellipse,#ff220044 0%,transparent 100%);border:1px solid #ff220033;transform:translate(-50%,-50%);animation-delay:0.12s;"></div>
+        <!-- Player -->
+        <div class="player-center">
+          <div class="p-dot" style="background:#00ccff;box-shadow:0 0 10px #00ccff;"></div>
+        </div>
+        <div class="mock-vignette"></div>
+        <!-- UI -->
+        <div class="mock-ui-top">
+          <div class="sanity-bar-wrap">
+            <div class="sb-label" style="color:#00aaff66;">SANITY</div>
+            <div class="sb-bar"><div class="sb-fill" style="width:82%;background:#00aaff;box-shadow:0 0 4px #00aaff55;"></div></div>
+          </div>
+          <div style="font-size:0.5em;color:#00aaff44;letter-spacing:0.1em;">DEPTH 3,200m</div>
+        </div>
+        <div class="mock-ui-bot">
+          <div class="tap-hint" style="color:#00aaff44;">탭 → 소나 발사</div>
+        </div>
+      </div>
+      <div class="card-info">
+        <div class="card-badge">A · 심해 호러</div>
+        <div>
+          <div class="card-title">심해의 것</div>
+          <div class="card-title-en" style="color:#00aaff44;">Something in the Deep</div>
+        </div>
+        <div class="card-hook" style="color:#88ddff;">수압 3,200미터. 소나에 반응하는 무언가가 있다.</div>
+        <div class="card-desc">잠수함 사고로 심해에 갇혔다. 탭하면 소나가 해저 지형을 순간적으로 드러낸다. 거대한 무언가의 실루엣이 잠깐 보인다. 자꾸 볼수록 그 형태가 이해된다. 이해될수록 이성이 무너진다.</div>
+        <div class="card-twist">
+          <div class="twist-label">Sanity 특수 효과</div>
+          이성이 낮아지면 소나에 거대한 눈이 보인다.<br>
+          그건 실제로 거기 있는 건지, 없는 건지 알 수 없다.
+        </div>
+        <div class="card-features">
+          <span>탈출: 잠수정까지 산소가 다 떨어지기 전에</span>
+          <span>존재: 소나 소리를 듣고 서서히 접근</span>
+          <span>퍼즐: 비상 도어 코드를 소나로 찾기</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CONCEPT B: 공명 (Cosmic Void) ── -->
+    <div class="concept-card cb">
+      <div class="phone-mock">
+        <!-- Stars in background -->
+        <div class="b-star" style="left:15%;top:18%;width:2px;height:2px;animation-delay:0.1s;"></div>
+        <div class="b-star" style="left:45%;top:12%;width:1px;height:1px;animation-delay:0.2s;"></div>
+        <div class="b-star" style="left:70%;top:22%;width:2px;height:2px;animation-delay:0.4s;"></div>
+        <div class="b-star" style="left:80%;top:60%;width:1px;height:1px;animation-delay:0.6s;"></div>
+        <div class="b-star" style="left:25%;top:70%;width:2px;height:2px;animation-delay:0.8s;"></div>
+        <div class="b-star" style="left:60%;top:75%;width:1px;height:1px;animation-delay:1s;"></div>
+        <!-- Cosmic sonar rings -->
+        <div class="ring-b ring-b-1"></div>
+        <div class="ring-b ring-b-2"></div>
+        <div class="ring-b ring-b-3"></div>
+        <!-- The void entity: a massive eye -->
+        <div class="void-entity" style="left:30%;top:30%;width:60px;height:40px;background:radial-gradient(ellipse,#a855f733 0%,transparent 70%);border:1px solid #a855f744;transform:translate(-50%,-50%);border-radius:50%;"></div>
+        <!-- Rift lines revealed -->
+        <div class="b-star" style="left:20%;top:50%;width:40px;height:1px;border-radius:0;background:linear-gradient(90deg,transparent,#a855f755,transparent);animation-delay:0.3s;"></div>
+        <div class="b-star" style="left:55%;top:65%;width:30px;height:1px;border-radius:0;background:linear-gradient(90deg,transparent,#a855f755,transparent);animation-delay:0.7s;"></div>
+        <!-- Exit -->
+        <div class="exit-blip" style="right:20%;top:20%;color:#a855f7;animation-delay:0.5s;">🌀</div>
+        <!-- Player -->
+        <div class="player-center">
+          <div class="p-dot" style="background:#c084fc;box-shadow:0 0 10px #a855f7;"></div>
+        </div>
+        <div class="b-distort"></div>
+        <div class="mock-vignette"></div>
+        <!-- UI -->
+        <div class="mock-ui-top">
+          <div class="sanity-bar-wrap">
+            <div class="sb-label" style="color:#a855f766;">SANITY</div>
+            <div class="sb-bar"><div class="sb-fill" style="width:55%;background:linear-gradient(90deg,#ff0080,#a855f7);box-shadow:0 0 4px #a855f755;"></div></div>
+          </div>
+          <div style="font-size:0.5em;color:#a855f744;letter-spacing:0.1em;">VOID SECTOR 7</div>
+        </div>
+        <div class="mock-ui-bot">
+          <div class="tap-hint" style="color:#a855f744;">공명 발사</div>
+        </div>
+      </div>
+      <div class="card-info">
+        <div class="card-badge">B · 코스믹 호러</div>
+        <div>
+          <div class="card-title">공명</div>
+          <div class="card-title-en" style="color:#a855f744;">Resonance</div>
+        </div>
+        <div class="card-hook" style="color:#d8b4fe;">우주 공간에서 공명 신호를 보내며 출구를 찾는다. 그것도 듣고 있다.</div>
+        <div class="card-desc">미지의 우주 공간. 공명(소나)을 발사하면 주변 공간 구조가 잠깐 드러난다. 하지만 공명은 그 차원의 존재들을 깨운다. 존재를 오래 볼수록 현실 인식이 무너진다.</div>
+        <div class="card-twist">
+          <div class="twist-label">Sanity 특수 효과</div>
+          Sanity 50% 이하: 공명이 가끔 잘못된 방향을 가리킨다.<br>
+          Sanity 20% 이하: 출구가 없던 곳에 보인다. 진짜인가?
+        </div>
+        <div class="card-features">
+          <span>탈출: 차원 균열을 찾아 탈출</span>
+          <span>존재: 공명 신호에 반응해 공간이 수축됨</span>
+          <span>퍼즐: 특정 주파수 패턴으로 균열 열기</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="concept-row" style="margin-top:4px;">
+
+    <!-- ── CONCEPT C: 빈 도시 ── -->
+    <div class="concept-card cc">
+      <div class="phone-mock">
+        <!-- Building blips -->
+        <div class="building-blip" style="left:5%;top:15%;width:50px;height:80px;border-radius:2px;animation-delay:0.08s;"></div>
+        <div class="building-blip" style="right:8%;top:10%;width:40px;height:100px;border-radius:2px;animation-delay:0.12s;"></div>
+        <div class="building-blip" style="left:30%;top:20%;width:60px;height:60px;border-radius:2px;animation-delay:0.05s;"></div>
+        <div class="building-blip" style="right:30%;bottom:25%;width:50px;height:50px;border-radius:2px;animation-delay:0.15s;"></div>
+        <!-- Neon traces -->
+        <div class="neon-trace" style="left:8%;top:18%;color:#ffaa0044;animation-delay:0.3s;">HOTEL</div>
+        <div class="neon-trace" style="right:10%;top:14%;color:#ff444444;animation-delay:0.5s;">24H</div>
+        <!-- Road lines -->
+        <div class="building-blip" style="left:0;right:0;top:55%;height:1px;width:100%;border:none;background:linear-gradient(90deg,transparent,#ffaa0033,transparent);animation-delay:0.18s;"></div>
+        <!-- Human-shaped figures -->
+        <div class="figure-blip" style="left:25%;top:40%;animation-delay:0.1s;">🧍</div>
+        <div class="figure-blip" style="right:20%;top:35%;animation-delay:0.2s;">🧍</div>
+        <div class="figure-blip" style="left:50%;bottom:35%;animation-delay:0.3s;">🧍</div>
+        <!-- Exit -->
+        <div class="exit-blip" style="right:15%;bottom:30%;color:#ffaa00;animation-delay:0.6s;">🔶</div>
+        <!-- Rings -->
+        <div class="ring-c ring-c-1"></div>
+        <div class="ring-c ring-c-2"></div>
+        <div class="ring-c ring-c-3"></div>
+        <!-- Player -->
+        <div class="player-center">
+          <div class="p-dot" style="background:#ffcc44;box-shadow:0 0 10px #ffaa00;"></div>
+        </div>
+        <div class="mock-vignette"></div>
+        <!-- UI -->
+        <div class="mock-ui-top">
+          <div class="sanity-bar-wrap">
+            <div class="sb-label" style="color:#ffaa0066;">SANITY</div>
+            <div class="sb-bar"><div class="sb-fill" style="width:70%;background:#ffaa00;"></div></div>
+          </div>
+          <div style="font-size:0.5em;color:#ffaa0044;letter-spacing:0.1em;">03:47 AM</div>
+        </div>
+        <div class="mock-ui-bot">
+          <div class="tap-hint" style="color:#ffaa0044;">신호 발사</div>
+        </div>
+      </div>
+      <div class="card-info">
+        <div class="card-badge">C · 어반 호러</div>
+        <div>
+          <div class="card-title">빈 도시</div>
+          <div class="card-title-en" style="color:#ffaa0044;">Empty City</div>
+        </div>
+        <div class="card-hook" style="color:#ffe088;">새벽 3시, 도시가 비었다. 아니 — 사람 형태의 것들이 있다.</div>
+        <div class="card-desc">완전히 어두운 도시. 신호를 보내면 건물 윤곽, 도로, 그리고 사람 모양의 무언가들이 잠깐 보인다. 그것들은 신호 소리를 듣고 돌아본다. 이성이 낮아지면 얼굴이 보이기 시작한다.</div>
+        <div class="card-twist">
+          <div class="twist-label">Sanity 특수 효과</div>
+          Sanity 40%: 그 형체들의 얼굴이 아는 사람처럼 보인다.<br>
+          Sanity 10%: "살아있어요" 라는 신호가 온다. 따라가면 안 된다.
+        </div>
+        <div class="card-features">
+          <span>탈출: 도시 외곽 대피소까지</span>
+          <span>형체들은 신호 방향으로 일제히 돌아봄</span>
+          <span>퍼즐: 특정 건물 안에서 코드 찾기</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CONCEPT D: 박동 (Minimal Abstract) ── -->
+    <div class="concept-card cd">
+      <div class="phone-mock">
+        <!-- Maze line blips -->
+        <div class="maze-line" style="left:10%;top:20%;width:60px;height:2px;animation-delay:0.05s;"></div>
+        <div class="maze-line" style="left:10%;top:20%;width:2px;height:40px;animation-delay:0.07s;"></div>
+        <div class="maze-line" style="right:15%;top:30%;width:50px;height:2px;animation-delay:0.09s;"></div>
+        <div class="maze-line" style="right:15%;top:30%;width:2px;height:50px;animation-delay:0.11s;"></div>
+        <div class="maze-line" style="left:25%;bottom:30%;width:80px;height:2px;animation-delay:0.06s;"></div>
+        <div class="maze-line" style="left:25%;bottom:30%;width:2px;height:30px;animation-delay:0.08s;"></div>
+        <!-- The entity: distorted shape -->
+        <div class="d-entity" style="left:30%;top:30%;transform:translate(-50%,-50%);">
+          <div style="width:40px;height:50px;border:1px solid #ff336644;border-radius:4px;background:radial-gradient(circle,#ff336622 0%,transparent 100%);animation:entityWarp 3s ease-in-out infinite;"></div>
+          <style>@keyframes entityWarp{0%,100%{transform:scaleX(1) scaleY(1);}50%{transform:scaleX(1.1) scaleY(0.9);}}</style>
+        </div>
+        <!-- False blips (sanity) -->
+        <div class="false-blip" style="left:60%;top:40%;animation-delay:0.3s;"></div>
+        <div class="false-blip" style="left:20%;top:60%;animation-delay:1.2s;"></div>
+        <div class="false-blip" style="right:25%;bottom:40%;animation-delay:0.8s;"></div>
+        <div class="false-blip" style="left:70%;bottom:35%;animation-delay:1.8s;"></div>
+        <!-- Rings -->
+        <div class="ring-d ring-d-1"></div>
+        <div class="ring-d ring-d-2"></div>
+        <div class="ring-d ring-d-3"></div>
+        <!-- Exit -->
+        <div class="exit-blip" style="right:20%;top:25%;color:#ff3366;animation-delay:0.6s;">◈</div>
+        <!-- Player -->
+        <div class="player-center">
+          <div class="p-dot" style="background:#ff6688;box-shadow:0 0 10px #ff3366;"></div>
+        </div>
+        <div class="mock-vignette"></div>
+        <!-- UI: sanity is low, shown in red -->
+        <div class="mock-ui-top">
+          <div class="sanity-bar-wrap">
+            <div class="sb-label" style="color:#ff336666;">SANITY</div>
+            <div class="sb-bar"><div class="sb-fill" style="width:22%;background:#ff3366;animation:lowSanityBar 0.8s ease-in-out infinite;box-shadow:0 0 6px #ff336688;"></div></div>
+            <style>@keyframes lowSanityBar{0%,100%{width:22%;}50%{width:18%;}}</style>
+          </div>
+          <div style="font-size:0.45em;color:#ff336644;letter-spacing:0.1em;animation:warnFlash 0.8s ease-in-out infinite;">⚠ 경고</div>
+          <style>@keyframes warnFlash{0%,100%{opacity:0.4;}50%{opacity:1;}}</style>
+        </div>
+        <div class="mock-ui-bot">
+          <div class="tap-hint" style="color:#ff336655;animation:none;opacity:0.6;">어떤 게 진짜인가?</div>
+        </div>
+      </div>
+      <div class="card-info">
+        <div class="card-badge">D · 추상 심리 공포</div>
+        <div>
+          <div class="card-title">박동</div>
+          <div class="card-title-en" style="color:#ff336644;">Pulse</div>
+        </div>
+        <div class="card-hook" style="color:#ffaacc;">장소도, 적도, 규칙도 설명하지 않는다. 탈출해야 한다는 것만 안다.</div>
+        <div class="card-desc">배경 설명 없음. 단지 어둠과 미로. 탭하면 벽이 잠깐 보인다. 무언가가 소나에 반응한다. Sanity가 낮아지면 소나가 거짓 벽을 만들고, 출구가 움직인다. 가장 추상적이고, 가장 심리적인 공포.</div>
+        <div class="card-twist">
+          <div class="twist-label">Sanity 특수 효과</div>
+          낮아질수록 가짜 신호가 늘어난다. 벽인지 아닌지 모른다.<br>
+          출구 마커가 진짜 하나, 가짜 여러 개. 어떤 게 진짜인가.
+        </div>
+        <div class="card-features">
+          <span>탈출: 진짜 출구를 찾기 (가짜와 구분)</span>
+          <span>존재: 규칙이 없다. 그게 더 무섭다.</span>
+          <span>Sanity 회복: 잠시 움직이지 않으면 조금 회복</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SANITY DEGRADATION SECTION -->
+<hr class="div">
+<div class="sanity-section">
+  <h2>Sanity 시스템 — <em>소나가 거짓말을 시작한다</em></h2>
+  <p class="sub">
+    이성이 낮아질수록 소나의 정보가 오염된다. 플레이어는 지도를 믿을 수 없게 된다.<br>
+    이것이 이 게임의 핵심 공포 — 외부의 위협이 아닌, 자신의 인식에 대한 불신.
+  </p>
+  <div class="sanity-phones">
+
+    <!-- 100% -->
+    <div class="s-phone-wrap">
+      <span class="s-phone-label" style="color:#00ff88;">SANITY 100%</span>
+      <div class="s-phone sp-100">
+        <div class="spr" style="border:1px solid #00ff8888;animation:ringExpand 3s ease-out infinite;"></div>
+        <div class="spr" style="border:1px solid #00ff8844;animation:ringExpand 3s ease-out infinite;animation-delay:0.4s;"></div>
+        <div class="wd" style="left:20%;top:25%;width:25px;height:2px;background:#00ff88;"></div>
+        <div class="wd" style="right:15%;top:30%;width:2px;height:30px;background:#00ff88;animation-delay:0.1s;"></div>
+        <div class="wd" style="left:25%;bottom:25%;width:40px;height:2px;background:#00ff88;animation-delay:0.05s;"></div>
+        <div class="wd" style="right:20%;bottom:30%;width:2px;height:25px;background:#00ff88;animation-delay:0.15s;"></div>
+        <!-- clear exit -->
+        <div class="wd" style="right:20%;top:20%;width:8px;height:8px;background:#00ff88;border-radius:50%;box-shadow:0 0 6px #00ff88;animation-delay:0.3s;"></div>
+        <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:50%;background:#00ff88;box-shadow:0 0 8px #00ff88;z-index:20;"></div>
+      </div>
+      <div style="font-size:0.72em;color:#444;text-align:center;line-height:1.5;">소나가 정확하다.<br>벽 위치 신뢰 가능.</div>
+    </div>
+
+    <!-- 60% -->
+    <div class="s-phone-wrap">
+      <span class="s-phone-label" style="color:#aacc00;">SANITY 60%</span>
+      <div class="s-phone sp-60">
+        <div class="spr" style="border:1px solid #aacc0088;animation:ringExpand 3s ease-out infinite;"></div>
+        <div class="spr" style="border:1px solid #aacc0044;animation:ringExpand 3s ease-out infinite;animation-delay:0.4s;"></div>
+        <!-- Real walls -->
+        <div class="wd" style="left:20%;top:25%;width:25px;height:2px;background:#aacc00;"></div>
+        <div class="wd" style="right:15%;top:30%;width:2px;height:30px;background:#aacc00;animation-delay:0.1s;"></div>
+        <!-- False wall blip -->
+        <div class="wd" style="left:45%;top:40%;width:15px;height:2px;background:#aacc0055;animation-delay:0.8s;animation-duration:2s;"></div>
+        <!-- Shaky entity blip -->
+        <div class="wd" style="left:30%;bottom:35%;width:10px;height:10px;border-radius:50%;background:transparent;border:1px solid #ff440055;animation-delay:0.5s;"></div>
+        <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:50%;background:#aacc00;box-shadow:0 0 8px #aacc00;z-index:20;animation:jitter 0.3s ease-in-out infinite;"></div>
+        <style>@keyframes jitter{0%,100%{transform:translate(-50%,-50%);}50%{transform:translate(-48%,-52%);}}</style>
+        <div style="position:absolute;inset:0;background:repeating-linear-gradient(transparent 0px,transparent 3px,rgba(0,0,0,0.04) 3px,rgba(0,0,0,0.04) 4px);pointer-events:none;z-index:5;"></div>
+      </div>
+      <div style="font-size:0.72em;color:#444;text-align:center;line-height:1.5;">가끔 가짜 신호.<br>뭔가 흔들린다.</div>
+    </div>
+
+    <!-- 20% -->
+    <div class="s-phone-wrap">
+      <span class="s-phone-label" style="color:#ff6600;">SANITY 20%</span>
+      <div class="s-phone sp-20">
+        <div class="spr" style="border:1px solid #ff660088;animation:ringExpand 2s ease-out infinite;"></div>
+        <div class="spr" style="border:1px solid #ff660044;animation:ringExpand 2s ease-out infinite;animation-delay:0.3s;"></div>
+        <div class="spr" style="border:1px solid #ff660022;animation:ringExpand 2s ease-out infinite;animation-delay:0.6s;"></div>
+        <!-- Walls - uncertain which is real -->
+        <div class="wd" style="left:15%;top:20%;width:20px;height:2px;background:#ff6600;animation-duration:2s;"></div>
+        <div class="wd" style="left:45%;top:20%;width:20px;height:2px;background:#ff660055;animation-duration:2s;animation-delay:0.3s;"></div>
+        <div class="wd" style="right:10%;top:35%;width:2px;height:40px;background:#ff6600;animation-duration:2s;animation-delay:0.1s;"></div>
+        <!-- Multiple entity blips -->
+        <div class="wd" style="left:25%;top:45%;width:8px;height:8px;border-radius:50%;background:transparent;border:1px solid #ff330088;animation-delay:0.2s;animation-duration:1.5s;"></div>
+        <div class="wd" style="right:30%;top:55%;width:8px;height:8px;border-radius:50%;background:transparent;border:1px solid #ff330088;animation-delay:0.7s;animation-duration:1.5s;"></div>
+        <!-- Multiple fake exits -->
+        <div class="wd" style="right:20%;top:25%;width:6px;height:6px;background:#ff6600;border-radius:50%;box-shadow:0 0 6px #ff6600;animation-delay:0.3s;"></div>
+        <div class="wd" style="left:20%;bottom:20%;width:6px;height:6px;background:#ff660066;border-radius:50%;animation-delay:0.9s;animation-duration:1.5s;"></div>
+        <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:50%;background:#ff6600;box-shadow:0 0 8px #ff6600;z-index:20;animation:jitter2 0.15s ease-in-out infinite;"></div>
+        <style>@keyframes jitter2{0%,100%{transform:translate(-50%,-50%);}25%{transform:translate(-48%,-54%);}75%{transform:translate(-52%,-48%);}}</style>
+        <div style="position:absolute;inset:0;animation:scrnGlitch 3s ease-in-out infinite;pointer-events:none;z-index:6;"></div>
+        <style>@keyframes scrnGlitch{0%,100%{filter:none;}50%{filter:hue-rotate(30deg);transform:skew(0.5deg);}}</style>
+      </div>
+      <div style="font-size:0.72em;color:#444;text-align:center;line-height:1.5;">가짜 벽, 가짜 출구.<br>어디가 진짜인가?</div>
+    </div>
+
+    <!-- 0% -->
+    <div class="s-phone-wrap">
+      <span class="s-phone-label" style="color:#ff0000;">SANITY 0%</span>
+      <div class="s-phone sp-0">
+        <div style="position:absolute;inset:0;background:#000;z-index:0;"></div>
+        <!-- Chaos: everything flashing -->
+        <div class="spr" style="border:1px solid #ff000088;animation:ringExpand 1s ease-out infinite;"></div>
+        <div class="spr" style="border:1px solid #ff000055;animation:ringExpand 1s ease-out infinite;animation-delay:0.2s;"></div>
+        <div class="spr" style="border:1px solid #ff000033;animation:ringExpand 1s ease-out infinite;animation-delay:0.4s;"></div>
+        <div class="spr" style="border:1px solid #ff000022;animation:ringExpand 1s ease-out infinite;animation-delay:0.6s;"></div>
+        <!-- Total chaos -->
+        <div class="wd" style="left:15%;top:20%;width:30px;height:2px;background:#ff0000;animation-duration:1s;"></div>
+        <div class="wd" style="left:40%;top:20%;width:30px;height:2px;background:#ff000055;animation-duration:1s;animation-delay:0.2s;"></div>
+        <div class="wd" style="right:10%;top:35%;width:2px;height:50px;background:#ff0000;animation-duration:1s;animation-delay:0.1s;"></div>
+        <div class="wd" style="left:10%;top:55%;width:2px;height:40px;background:#ff000055;animation-duration:1s;animation-delay:0.3s;"></div>
+        <div class="wd" style="left:20%;bottom:25%;width:50px;height:2px;background:#ff0000;animation-duration:1s;animation-delay:0.15s;"></div>
+        <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;text-align:center;">
+          <div style="font-size:0.7em;color:#ff0000;font-weight:700;letter-spacing:0.1em;animation:jitter2 0.1s infinite;">귀환 불능</div>
+        </div>
+        <div style="position:absolute;inset:0;animation:fullGlitch 0.3s linear infinite;pointer-events:none;z-index:8;"></div>
+        <style>@keyframes fullGlitch{0%{filter:none;transform:none;}25%{filter:hue-rotate(180deg);transform:skew(1deg,-0.5deg);}75%{filter:invert(0.3);transform:skew(-0.5deg,1deg);}100%{filter:none;transform:none;}}</style>
+      </div>
+      <div style="font-size:0.72em;color:#ff000055;text-align:center;line-height:1.5;animation:jitter2 0.5s infinite;">게임 오버.<br>귀환 불능.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- FOOTER RECOMMENDATION -->
+<hr class="div">
+<div class="rec-footer">
+  <h2>4가지 모두 같은 코어: <em>소나 × Sanity × 탈출</em></h2>
+  <div class="rec-grid">
+    <div class="rec-item" style="border-color:#00aaff22;">
+      <div class="rec-item-title" style="color:#00aaff;">A. 심해의 것</div>
+      <div class="rec-item-desc">가장 구체적인 공포. 크기를 알 수 없는 거대 생물. 공간이 직관적.</div>
+    </div>
+    <div class="rec-item" style="border-color:#a855f722;">
+      <div class="rec-item-title" style="color:#a855f7;">B. 공명</div>
+      <div class="rec-item-desc">코스믹 호러 감성. 시각적으로 가장 아름다울 수 있음. 퍼즐 깊이 가능.</div>
+    </div>
+    <div class="rec-item" style="border-color:#ffaa0022;">
+      <div class="rec-item-title" style="color:#ffaa00;">C. 빈 도시</div>
+      <div class="rec-item-desc">가장 공감하기 쉬운 설정. 사람 형태의 것들이 돌아보는 순간이 압도적.</div>
+    </div>
+    <div class="rec-item" style="border-color:#ff336622;background:#0a0005;">
+      <div class="rec-item-title" style="color:#ff3366;">D. 박동 ← 추천</div>
+      <div class="rec-item-desc">가장 독창적. 설명 없는 공포. Sanity 시스템이 가장 극적으로 작동. 구현도 단순.</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
